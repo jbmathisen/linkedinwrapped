@@ -25,3 +25,9 @@ Thumbs.db
 
 # Local tool settings
 .claude/settings.local.json
+
+# Impeccable design skill (kept local) and its runtime state
+.claude/skills/
+.impeccable/review/
+.impeccable/mocks/
+.impeccable/questions/

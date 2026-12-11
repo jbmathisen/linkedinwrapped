@@ -14,12 +14,38 @@ async function api(path, body, headers = {}) {
 }
 const msg = (el, text, kind = '') => { el.textContent = text; el.className = `msg ${kind}`; };
 
+// ---------- the report takes the chosen style's colour ----------
+const ACCENT = {
+  'swiss-spray': { _: '#E3261B' }, 'data-poetry': { _: '#C2410C' }, 'riso-block': { _: '#FF48B0' },
+  dither: { mac: '#FF4A1C', cobalt: '#1630D8', phosphor: '#8CFF6E', _: '#FF4A1C' },
+  heatmap: { ultra: '#9B3CFF', noctiluca: '#1F5BFF', negative: '#6E56CF', _: '#9B3CFF' },
+  spray: { ember: '#FF6B2C', lagoon: '#2EE6C5', ultraviolet: '#C3A1FF', citrus: '#C6F25A', _: '#FF6B2C' },
+};
+const lum = (hex) => { const c = hex.match(/\w\w/g).map((h) => { const v = parseInt(h, 16) / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+function paint() {
+  const a = ACCENT[S.theme]?.[S.variant] ?? ACCENT[S.theme]?._ ?? '#121212';
+  const on = contrast(a, '#FFFFFF') >= contrast(a, '#121212') ? '#FFFFFF' : '#121212';
+  document.documentElement.style.setProperty('--accent', a);
+  document.documentElement.style.setProperty('--on-accent', on);
+}
+const themeLabel = () => { const t = S.themes.find((x) => x.id === S.theme); return t ? `${t.name}${t.variants.length > 1 ? ', ' + S.variant : ''}` : ''; };
+function rail() {
+  const s = S.analysis?.stats;
+  $('#st1').textContent = themeLabel();
+  $('#st2').textContent = files.size ? `${files.size} file${files.size > 1 ? 's' : ''}` : 'Not added yet';
+  $('#st3').textContent = s ? `${fmt(s.posts)} posts in ${S.analysis.year}` : 'Not read yet';
+  $('#st4').textContent = S.chosen?.title || S.story?.arc?.title || (S.options.length ? `${S.options.length} pitches` : 'Not chosen yet');
+  $('#st5').textContent = S.story ? 'Ready to download' : 'Sample preview';
+}
+
 // ---------- navigation ----------
 function go(n) {
   S.step = n;
   $$('.step').forEach((s) => s.classList.toggle('on', +s.dataset.step === n));
-  $$('#rail button').forEach((b) => { b.classList.toggle('on', +b.dataset.step === n); b.classList.toggle('done', +b.dataset.step < n); });
-  scrollTo({ top: 0, behavior: 'smooth' });
+  $$('#rail button').forEach((b) => { const on = +b.dataset.step === n; b.classList.toggle('on', on); on ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'); });
+  scrollTo({ top: 0 });
+  rail();
   if (n === 4) renderStoryStep();
   if (n === 5) renderStudio();
 }
@@ -27,18 +53,30 @@ $$('#rail button, [data-next]').forEach((b) => b.addEventListener('click', () =>
 
 // ---------- 01 style ----------
 function renderThemes() {
-  $('#themes').innerHTML = S.themes.map((t) => `
-    <div class="theme ${t.id === S.theme ? 'on' : ''}" data-id="${t.id}">
-      <div class="thumb" style="background-image:url('${(t.id === S.theme ? t.thumbs[S.variant] : null) ?? Object.values(t.thumbs).find(Boolean) ?? ''}')"></div>
-      <div class="meta"><b>${esc(t.name)}</b>${t.variants.length > 1 ? `<div class="swatches">${t.variants.map((v) => `<i title="${esc(v)}" data-v="${v}" class="${t.id === S.theme && v === S.variant ? 'on' : ''}" style="background-image:url('${t.thumbs[v] ?? ''}')"></i>`).join('')}</div>` : ''}</div>
-    </div>`).join('');
-  $$('.theme').forEach((el) => el.addEventListener('click', (e) => {
+  $('#themes').innerHTML = S.themes.map((t, i) => {
+    const on = t.id === S.theme;
+    const img = (on ? t.thumbs[S.variant] : null) ?? Object.values(t.thumbs).find(Boolean) ?? '';
+    return `<figure class="plate ${on ? 'on' : ''}" data-id="${t.id}" role="radio" aria-checked="${on}" tabindex="${on ? 0 : -1}" aria-label="${esc(t.name)}">
+      <span class="thumb" style="background-image:url('${img}')"></span>
+      <figcaption><b>${esc(t.name)}</b><span class="no">Plate ${i + 1}</span></figcaption>
+      ${t.variants.length > 1 ? `<div class="vars">${t.variants.map((v) => `<i title="${esc(v)}" data-v="${v}" class="${on && v === S.variant ? 'on' : ''}" style="background-image:url('${t.thumbs[v] ?? ''}')"></i>`).join('')}</div>` : ''}
+    </figure>`;
+  }).join('');
+  const pick = (el, v) => {
     const t = S.themes.find((x) => x.id === el.dataset.id);
-    S.theme = t.id; S.variant = e.target.dataset.v ?? (S.theme === t.id && t.variants.includes(S.variant) ? S.variant : t.variants[0]);
-    renderThemes();
-  }));
-  const t = S.themes.find((x) => x.id === S.theme);
-  $('#themePick').textContent = t ? `${t.name}${t.variants.length > 1 ? ' · ' + S.variant : ''}` : '';
+    S.theme = t.id; S.variant = v ?? (t.variants.includes(S.variant) ? S.variant : t.variants[0]);
+    renderThemes(); $(`.plate[data-id="${t.id}"]`)?.focus();
+  };
+  $$('.plate').forEach((el) => {
+    el.addEventListener('click', (e) => pick(el, e.target.dataset.v));
+    el.addEventListener('keydown', (e) => {
+      const all = $$('.plate'), i = all.indexOf(el);
+      if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); pick(el); }
+      if (['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'].includes(e.key)) { e.preventDefault(); pick(all[(i + (/Right|Down/.test(e.key) ? 1 : all.length - 1)) % all.length]); }
+    });
+  });
+  $('#themePick').textContent = themeLabel();
+  paint(); rail();
 }
 
 // ---------- 02 data ----------
@@ -56,6 +94,7 @@ async function addFiles(list) {
 function showFiles() {
   $('#fileList').innerHTML = [...files].slice(0, 40).map((f) => `<li>${esc(f)}</li>`).join('') + (files.size > 40 ? `<li>+ ${files.size - 40} more</li>` : '');
   msg($('#dataMsg'), files.size ? `${files.size} file${files.size > 1 ? 's' : ''} ready` : '');
+  rail();
 }
 $('#zip').addEventListener('change', (e) => addFiles(e.target.files));
 $('#folder').addEventListener('change', (e) => addFiles(e.target.files));
@@ -85,20 +124,27 @@ $('#analyze').addEventListener('click', async () => { if (await analyze()) go(3)
 // ---------- 03 review ----------
 function renderReview() {
   const a = S.analysis, s = a.stats;
-  $('#yr').textContent = String(a.year).slice(2);
-  $('#reviewTitle').innerHTML = `${esc(a.person?.name?.split(' ')[0] || 'Your')}${a.person?.name ? '’s' : ''}<br><em>${a.year}.</em>`;
+  $('#yr').textContent = a.year;
+  $('#colYear').textContent = a.year;
+  const first = a.person?.name?.split(' ')[0];
+  $('#reviewTitle').textContent = first ? `${first}’s ${a.year}.` : `Your ${a.year}.`;
   $('#year').innerHTML = a.years.map((y) => `<option ${y === a.year ? 'selected' : ''}>${y}</option>`).join('');
-  $('#found').innerHTML = a.found.map((f) => `<span class="chip">${esc(f)}</span>`).join('');
-  const cells = [
-    [s.posts, 'posts', `${fmt(s.postsPrevYear)} the year before`], [s.impressions, 'impressions'], [s.membersReached, 'people reached'],
-    [s.followersGained, 'new followers'], [s.newConnections, 'new connections', `${fmt(s.totalConnections)} in total`], [s.comments, 'comments written'],
-    [s.reactionsGiven, 'reactions given'], [s.longestStreakWeeks, 'week posting streak'], [s.busiestHour, `favorite time`, s.busiestWeekday && `on ${s.busiestWeekday}s`],
-    [s.topSkillEndorsements, 'endorsements', s.topSkill], [a.topPost?.impressions, 'views on top post', a.topPost?.hook], [a.career?.length || null, 'career moments', a.career?.map((c) => c.what).join(' · ')],
-  ].filter(([v]) => v !== undefined && v !== null);
-  $('#numbers').innerHTML = cells.map(([v, label, sub], i) => `<div class="num ${i === 0 ? 'hot' : ''}" style="animation-delay:${i * 45}ms"><b>${esc(fmt(v))}</b><span>${esc(label)}</span>${sub ? `<br><span>${esc(sub)}</span>` : ''}</div>`).join('');
+  $('#found').textContent = a.found.length ? a.found.join(', ') + '.' : 'nothing yet.';
+  const rows = [
+    ['Posts', s.posts, null, s.postsPrevYear != null && `${fmt(s.postsPrevYear)} the year before`], ['Impressions', s.impressions], ['People reached', s.membersReached],
+    ['New followers', s.followersGained], ['New connections', s.newConnections, null, s.totalConnections != null && `${fmt(s.totalConnections)} connections in total`],
+    ['Comments written', s.comments], ['Reactions given', s.reactionsGiven], ['Longest posting streak, weeks', s.longestStreakWeeks],
+    ['Favourite time to post', s.busiestHour, null, s.busiestWeekday && `Mostly on ${s.busiestWeekday}s`],
+    ['Endorsements', s.topSkillEndorsements, null, s.topSkill && `Most for ${s.topSkill}`],
+    ['Views on your top post', a.topPost?.impressions, null, a.topPost?.hook && `“${a.topPost.hook}”`],
+    ['Career moments', a.career?.length || null, null, a.career?.map((c) => c.what).join('; ')],
+  ].filter(([, v]) => v !== undefined && v !== null);
+  $('#numbers').innerHTML = rows.map(([label, v, prev, note], i) => `<tr class="${i === 0 ? 'lead' : ''}">
+    <td>${esc(label)}</td><td class="num">${esc(fmt(v))}</td><td class="note">${note ? esc(note) : ''}</td></tr>`).join('');
   const brief = JSON.stringify(a.brief, null, 2);
   $('#brief').textContent = brief;
-  $('#briefSize').textContent = `${(brief.length / 1000).toFixed(1)}k characters`;
+  $('#briefSize').textContent = `(${(brief.length / 1000).toFixed(1)}k characters)`;
+  rail();
 }
 $('#year').addEventListener('change', (e) => analyze(+e.target.value));
 $$('[data-opt]').forEach((i) => i.addEventListener('change', () => S.analysis && analyze(S.analysis.year)));
@@ -106,7 +152,7 @@ $$('[data-opt]').forEach((i) => i.addEventListener('change', () => S.analysis &&
 // ---------- 04 story ----------
 let poll = null, agentSince = 0;
 function renderStoryStep() {
-  $('#tones').innerHTML = (S.meta?.tones ?? []).map((t) => `<button class="chip ${t === S.tone ? 'on' : ''}" data-tone="${t}">${t}</button>`).join('');
+  $('#tones').innerHTML = (S.meta?.tones ?? []).map((t) => `<button class="chip ${t === S.tone ? 'on' : ''}" data-tone="${t}" aria-pressed="${t === S.tone}">${t}</button>`).join('');
   $$('#tones .chip').forEach((b) => b.addEventListener('click', () => { S.tone = b.dataset.tone; renderStoryStep(); api('/api/prompt', { tone: S.tone }).catch(() => {}); }));
   const env = S.meta?.providers?.anthropic?.hasEnvKey;
   $('#anthropicEnv').textContent = env ? 'found in ANTHROPIC_API_KEY, leave blank' : '';
@@ -115,14 +161,14 @@ function renderStoryStep() {
 }
 function setProvider(p) {
   S.provider = p;
-  $$('#providers button').forEach((b) => b.classList.toggle('on', b.dataset.p === p));
+  $$('#providers button').forEach((b) => { b.classList.toggle('on', b.dataset.p === p); b.setAttribute('aria-selected', b.dataset.p === p); });
   $$('.panel').forEach((el) => (el.hidden = el.dataset.p !== p));
   clearInterval(poll);
   if (p === 'agent' && S.step === 4) {
     agentSince = Date.now() - 2000;
     poll = setInterval(async () => {
       const r = await api('/api/story/options').catch(() => null);
-      if (r?.options && r.updated > agentSince) { clearInterval(poll); showOptions(r.options); $('#agentWait').textContent = 'Got it.'; }
+      if (r?.options && r.updated > agentSince) { clearInterval(poll); showOptions(r.options); $('#agentWait').textContent = 'Got it. Pick a story below.'; $('#agentWait').classList.add('done'); }
     }, 3000);
   }
 }
@@ -152,24 +198,28 @@ function showOptions(options) {
   S.options = options;
   msg($('#storyMsg'), 'Pick the one that sounds like your year. You can edit everything after.');
   $('#options').innerHTML = options.map((o, i) => `
-    <button class="option" data-i="${i}" style="animation-delay:${i * 90}ms">
-      <div class="arch">${esc(archName(o.archetype))}</div>
-      <h3>${esc(o.title)}</h3><p>${esc(o.kicker)}</p>
-      <ul>${o.chapters.map((c) => `<li>${esc(c)}</li>`).join('')}</ul>
+    <button class="option" data-i="${i}" aria-pressed="false">
+      <span class="arch">${esc(archName(o.archetype))}<em>Chosen</em></span>
+      <h2>${esc(o.title)}</h2><p>${esc(o.kicker)}</p>
+      <ol>${o.chapters.map((c) => `<li>${esc(c)}</li>`).join('')}</ol>
       <p class="why">${esc(o.why)}</p>
     </button>`).join('');
+  rail();
   $$('.option').forEach((el) => el.addEventListener('click', () => choose(S.options[+el.dataset.i], el)));
 }
 const SCENES = ['cover', 'reach', 'posts', 'rhythm', 'topPost', 'network', 'builder', 'closing'];
+const SCENE_NAMES = { cover: 'Cover', reach: 'Reach', posts: 'Posts', rhythm: 'Rhythm', topPost: 'Top post', network: 'Network', builder: 'Builder', closing: 'Closing' };
 function choose(o, el) {
   S.chosen = structuredClone(o);
-  $$('.option').forEach((x) => x.classList.toggle('on', x === el));
+  $$('.option').forEach((x) => { x.classList.toggle('on', x === el); x.setAttribute('aria-pressed', x === el); });
   $('#editor').hidden = false;
   $('#eTitle').value = o.title; $('#eKicker').value = o.kicker; $('#eCaption').value = o.caption;
   $('#eName').value = S.analysis?.person?.name ?? '';
   $$('.eCh').forEach((inp, i) => (inp.value = o.chapters[i] ?? ''));
-  $('#eDeck').innerHTML = SCENES.map((s) => `<button class="chip ${o.deck.includes(s) ? 'on' : ''}" data-s="${s}">${s}</button>`).join('');
-  $$('#eDeck .chip').forEach((b) => b.addEventListener('click', () => { if (!['cover', 'closing'].includes(b.dataset.s)) b.classList.toggle('on'); }));
+  const fixed = ['cover', 'closing'];
+  $('#eDeck').innerHTML = SCENES.map((s) => { const on = o.deck.includes(s) || fixed.includes(s); return `<button class="chip ${on ? 'on' : ''} ${fixed.includes(s) ? 'fixed' : ''}" data-s="${s}" aria-pressed="${on}" ${fixed.includes(s) ? 'aria-disabled="true" title="Always included"' : ''}>${SCENE_NAMES[s]}</button>`; }).join('');
+  $$('#eDeck .chip').forEach((b) => b.addEventListener('click', () => { if (!fixed.includes(b.dataset.s)) b.setAttribute('aria-pressed', b.classList.toggle('on')); }));
+  rail();
   $('#build').disabled = false;
   $('#editor').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
@@ -188,18 +238,20 @@ $('#build').addEventListener('click', async () => {
 function renderStudio() {
   const sample = !S.story;
   $('#sampleNote').hidden = !sample;
-  $('#deckTitle').innerHTML = `<em>${esc(S.story?.arc?.title ?? 'Sample story')}</em>`;
+  $('#deckTitle').textContent = S.story?.arc?.title ?? 'Sample story';
   $('#caption').value = S.story?.caption ?? '';
-  $('#themeSwitch').innerHTML = S.themes.map((t) => `<button class="chip ${t.id === S.theme ? 'on' : ''}" data-t="${t.id}">${esc(t.name)}</button>`).join('');
+  $('#themeSwitch').innerHTML = S.themes.map((t) => `<option value="${t.id}" ${t.id === S.theme ? 'selected' : ''}>${esc(t.name)}</option>`).join('');
   const t = S.themes.find((x) => x.id === S.theme);
-  $('#variantSwitch').innerHTML = t.variants.length > 1 ? t.variants.map((v) => `<button class="chip ${v === S.variant ? 'on' : ''}" data-v="${v}">${esc(v)}</button>`).join('') : '';
-  $$('#themeSwitch .chip').forEach((b) => b.addEventListener('click', () => { S.theme = b.dataset.t; S.variant = S.themes.find((x) => x.id === S.theme).variants[0]; renderStudio(); }));
-  $$('#variantSwitch .chip').forEach((b) => b.addEventListener('click', () => { S.variant = b.dataset.v; renderStudio(); }));
+  $('#variantWrap').hidden = t.variants.length < 2;
+  $('#variantSwitch').innerHTML = t.variants.map((v) => `<option ${v === S.variant ? 'selected' : ''}>${esc(v)}</option>`).join('');
+  paint(); rail();
   const frame = $('#deck');
   frame.onload = () => { S.slides = frame.contentDocument.querySelectorAll('.slide').length; showSlide(Math.min(S.slide, S.slides)); };
   frame.src = `/api/deck.html?theme=${S.theme}&variant=${S.variant}${sample ? '&src=sample' : ''}`;
   fit();
 }
+$('#themeSwitch').addEventListener('change', (e) => { S.theme = e.target.value; S.variant = S.themes.find((x) => x.id === S.theme).variants[0]; renderThemes(); renderStudio(); });
+$('#variantSwitch').addEventListener('change', (e) => { S.variant = e.target.value; renderThemes(); renderStudio(); });
 function showSlide(i) {
   S.slide = Math.max(1, Math.min(S.slides, i));
   const doc = $('#deck').contentDocument;

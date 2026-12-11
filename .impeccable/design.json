@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-11T10:05:00Z",
+  "title": "Design System: LinkedIn Wrapped setup app",
+  "extensions": {
+    "colorMeta": {
+      "report-white": { "role": "neutral", "displayName": "Report white" },
+      "press-black": { "role": "neutral", "displayName": "Press black" },
+      "caption-grey": { "role": "neutral", "displayName": "Caption grey" },
+      "hairline": { "role": "neutral", "displayName": "Hairline" },
+      "proof-tint": { "role": "neutral", "displayName": "Proof tint" },
+      "error-red": { "role": "error", "displayName": "Error red" },
+      "style-accent": { "role": "primary", "displayName": "Style accent (set at runtime from the chosen carousel style)" }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Section titles." },
+      "figure-lead": { "displayName": "Lead figure", "purpose": "First row of the highlights table." },
+      "figure": { "displayName": "Figure", "purpose": "Numbers in the highlights table." },
+      "heading": { "displayName": "Heading", "purpose": "Sub-section headings and proposal titles at 26px." },
+      "body": { "displayName": "Body", "purpose": "Running text and inputs." },
+      "label": { "displayName": "Label", "purpose": "Field labels, table heads, captions." }
+    },
+    "shadows": [],
+    "motion": [
+      { "name": "section-enter", "value": "opacity 200ms ease-out", "purpose": "The only page motion; off under reduced motion." },
+      { "name": "accent-change", "value": "background-color 250ms ease-out", "purpose": "The rail recolours when the style changes." }
+    ],
+    "breakpoints": [{ "name": "narrow", "value": "960px" }]
+  },
+  "components": [
+    { "name": "Primary Button", "kind": "button", "refersTo": "button-primary", "description": "The one forward action per section.",
+      "html": "<button class=\"ds-go\">Read my year</button>",
+      "css": ".ds-go { font: 600 15px 'Libre Franklin', sans-serif; min-height: 44px; padding: 10px 20px; border: 1px solid #121212; border-radius: 0; background: #FF4A1C; color: #121212; cursor: pointer; } .ds-go:hover { background: #121212; color: #fff; } .ds-go:focus-visible { outline: 2px solid #121212; outline-offset: 2px; } .ds-go:active { transform: translateY(1px); }" },
+    { "name": "Secondary Button", "kind": "button", "refersTo": "button-secondary", "description": "Back, copy, presets.",
+      "html": "<button class=\"ds-btn\">Back</button>",
+      "css": ".ds-btn { font: 600 15px 'Libre Franklin', sans-serif; min-height: 44px; padding: 10px 20px; border: 1px solid #121212; border-radius: 0; background: #fff; color: #121212; cursor: pointer; } .ds-btn:hover { background: #F3F3F3; } .ds-btn:focus-visible { outline: 2px solid #121212; outline-offset: 2px; } .ds-btn:active { transform: translateY(1px); }" },
+    { "name": "Input", "kind": "input", "refersTo": "input", "description": "Text, number and password fields with a label above.",
+      "html": "<label class=\"ds-label\">Model<input class=\"ds-input\" placeholder=\"claude-opus-5-5\"></label>",
+      "css": ".ds-label { display: flex; flex-direction: column; gap: 6px; font: 600 14px 'Libre Franklin', sans-serif; color: #121212; } .ds-input { font: 400 16px 'Libre Franklin', sans-serif; min-height: 44px; padding: 10px 12px; border: 1px solid #8A8A8A; border-radius: 0; } .ds-input:hover { border-color: #121212; } .ds-input:focus-visible { outline: 2px solid #121212; border-color: #121212; } .ds-input:active { border-color: #121212; }" },
+    { "name": "Contents rail", "kind": "nav", "refersTo": "contents-rail", "description": "Signature: the table of contents that fills in, printed in the style's colour.",
+      "html": "<nav class=\"ds-rail\"><p class=\"ds-toc\">Contents</p><a class=\"ds-item\"><b>1</b> Style<small>Dither, mac</small></a><a class=\"ds-item ds-on\"><b>2</b> Data<small>10 files</small></a></nav>",
+      "css": ".ds-rail { width: 260px; padding: 24px; background: #FF4A1C; color: #121212; font: 400 15px 'Libre Franklin', sans-serif; } .ds-toc { font-weight: 600; font-size: 14px; border-bottom: 2px solid currentColor; padding-bottom: 8px; margin: 0; } .ds-item { display: block; padding: 10px 8px; font-weight: 600; font-size: 17px; border-bottom: 1px solid rgba(0,0,0,.35); cursor: pointer; } .ds-item small { display: block; font-weight: 400; font-size: 14px; padding-left: 18px; } .ds-item:hover { text-decoration: underline; } .ds-item:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; } .ds-item:active { opacity: .9; } .ds-on { background: #121212; color: #FF4A1C; }" },
+    { "name": "Ledger row", "kind": "custom", "description": "Highlights table: measure, figure, note.",
+      "html": "<table class=\"ds-ledger\"><tr><td>Impressions</td><td class=\"ds-num\">195,410</td><td class=\"ds-note\"></td></tr><tr><td>New connections</td><td class=\"ds-num\">312</td><td class=\"ds-note\">1,840 connections in total</td></tr></table>",
+      "css": ".ds-ledger { border-collapse: collapse; font: 400 16px 'Libre Franklin', sans-serif; font-variant-numeric: tabular-nums; } .ds-ledger td { padding: 12px 12px 12px 0; border-bottom: 1px solid #D6D6D6; } .ds-num { text-align: right; font-weight: 700; font-size: 20px; } .ds-note { color: #4A4A4A; font-size: 14px; padding-left: 24px; } .ds-ledger tr:hover td { background: #F3F3F3; } .ds-ledger tr:focus-visible { outline: 2px solid #121212; } .ds-ledger tr:active td { background: #F3F3F3; }" },
+    { "name": "Segmented control", "kind": "chip", "description": "Tone picker.",
+      "html": "<div class=\"ds-seg\"><button class=\"ds-on\">proud</button><button>humble</button><button>playful</button></div>",
+      "css": ".ds-seg { display: inline-flex; border: 1px solid #121212; } .ds-seg button { font: 500 15px 'Libre Franklin', sans-serif; min-height: 40px; padding: 8px 16px; border: 0; border-left: 1px solid #121212; background: #fff; cursor: pointer; } .ds-seg button:first-child { border-left: 0; } .ds-seg button:hover { background: #F3F3F3; } .ds-seg button:focus-visible { outline: 2px solid #121212; outline-offset: 2px; } .ds-seg button:active { background: #D6D6D6; } .ds-seg .ds-on { background: #121212; color: #fff; }" }
+  ],
+  "narrative": {
+    "northStar": "The annual report in preparation",
+    "overview": "White report stock, black ink, ruled tables and plain figures, with a contents rail printed in the chosen carousel style's colour.",
+    "keyCharacteristics": ["One self-hosted grotesque", "Tabular figures in ruled tables", "Square corners, no shadows", "Accent only as whole fields"],
+    "rules": [
+      { "name": "The cover band rule", "body": "The accent fills whole regions only, never body text on white.", "section": "colors" },
+      { "name": "One ink", "body": "Selection and checked states are press black, not the accent.", "section": "colors" }
+    ],
+    "dos": ["Keep figures in right-aligned tables from the parser", "Keep the privacy statement visible", "Use standard controls"],
+    "donts": ["No glow, gradients, rounded cards, pills, grain or eyebrows", "No accent text on white", "No network fonts in the app UI"]
+  }
+}
