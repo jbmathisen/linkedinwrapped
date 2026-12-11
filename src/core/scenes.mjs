@@ -22,7 +22,7 @@ const SCENES = {
   posts: (s) => has(s.stats?.posts) && {
     posts: s.stats.posts, prev: s.stats.postsPrevYear ?? 0, weekly: s.weekly, weekday: s.stats.busiestWeekday,
     hour: s.stats.busiestHour ?? '—', streak: s.stats.longestStreakWeeks ?? 0,
-    fallback: { value: s.stats.posts, label: 'posts', sub: `up from ${s.stats.postsPrevYear}` },
+    fallback: { value: s.stats.posts, label: 'posts', sub: s.stats.postsPrevYear ? `${s.stats.posts >= s.stats.postsPrevYear ? 'up' : 'down'} from ${s.stats.postsPrevYear}` : '' },
   },
   rhythm: (s, d) => has(d.hourWeek) && has(s.stats?.busiestHour) && {
     hourWeek: d.hourWeek, weekday: s.stats.busiestWeekday, hour: s.stats.busiestHour,
@@ -41,8 +41,23 @@ const SCENES = {
     career: s.career ?? [], extra: s.extra ?? {},
     fallback: { value: s.extra?.githubRepos ?? s.career?.length, label: s.extra?.githubRepos ? 'repositories' : 'milestones', sub: '' },
   },
+  // Story-engine slides. Every style draws these with its own "stat" layout unless it has a dedicated one.
+  conversation: (s) => { const n = yr(s).comments; return n && stat(n, 'comments written', s.signals.commentsPerPost ? `${s.signals.commentsPerPost} for every post` : vsLast(s, 'comments')); },
+  generosity: (s) => { const t = yr(s), mix = s.signals?.reactionMixPercent ?? {}, [type, pct] = Object.entries(mix).find(([k]) => k !== 'Like') ?? [];
+    if (t.endorsementsGiven >= 10) return stat(t.endorsementsGiven, 'endorsements given', t.recommendationsGiven ? `and ${num(t.recommendationsGiven)} recommendations written` : vsLast(s, 'endorsementsGiven'));
+    return t.reactionsGiven && stat(t.reactionsGiven, 'reactions given', pct ? `${pct}% of them ${type}` : vsLast(s, 'reactionsGiven')); },
+  outreach: (s) => { const t = yr(s); return t.invitationsSent && stat(t.invitationsSent, 'invitations sent', s.signals.invitationsYouSentPercent ? `${s.signals.invitationsYouSentPercent}% of all your invitations` : vsLast(s, 'invitationsSent')); },
+  learning: (s) => { const t = yr(s); return (t.coursesWatched || t.coursesCompleted) && stat(t.coursesWatched ?? t.coursesCompleted, t.coursesWatched ? 'courses watched' : 'courses completed', t.coursesCompleted && t.coursesWatched ? `${num(t.coursesCompleted)} finished` : vsLast(s, 'coursesWatched')); },
+  curiosity: (s) => { const t = yr(s);
+    if (t.itemsSaved) return stat(t.itemsSaved, 'posts saved for later', t.companiesFollowed ? `and ${num(t.companiesFollowed)} companies followed` : vsLast(s, 'itemsSaved'));
+    return (t.peopleFollowed || t.companiesFollowed) && stat(t.peopleFollowed ?? t.companiesFollowed, t.peopleFollowed ? 'people followed' : 'companies followed', ''); },
+  events: (s) => { const n = yr(s).events; return n && stat(n, n === 1 ? 'event' : 'events', vsLast(s, 'events') || 'in the room, not just the feed'); },
+  milestone: (s) => { const m = s.signals?.connectionsMilestone; return m && stat(num(m.crossed), 'connections', `crossed in ${m.month} ${s.year}`); },
   closing: (s) => ({ title: s.arc?.title, chapters: s.arc?.chapters ?? [] }),
 };
+function yr(s) { return s.signals?.thisYear ?? {}; }
+function vsLast(s, k) { const b = s.signals?.lastYear?.[k], a = yr(s)[k]; return b ? `${a >= b ? 'up' : 'down'} from ${num(b)} in ${s.year - 1}` : ''; }
+function stat(value, label, sub) { return { value, label, fallback: { value: typeof value === 'number' ? num(value) : value, label, sub: sub ?? '' } }; }
 
 // Derived series every theme can use. Real data comes from the parser; the dummy story is synthetic.
 export function derive(story) {

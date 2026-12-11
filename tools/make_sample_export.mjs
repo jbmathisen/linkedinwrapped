@@ -58,8 +58,8 @@ writeFileSync(join(out, 'Connections.csv'), 'Notes:\n"When exporting your connec
   csv(['First Name', 'Last Name', 'URL', 'Email Address', 'Company', 'Position', 'Connected On'], conns));
 
 const dated = (n, y) => Array.from({ length: n }, () => stamp(new Date(Date.UTC(y, Math.floor(r() * 12), 1 + Math.floor(r() * 27), 8 + Math.floor(r() * 12)))));
-writeFileSync(join(out, 'Comments.csv'), csv(['Date', 'Link', 'Message'], dated(412, 2026).map((d) => [d, 'https://www.linkedin.com/feed/update/urn:li:activity:1', 'Great point.'])));
-writeFileSync(join(out, 'Reactions.csv'), csv(['Date', 'Type', 'Link'], dated(1240, 2026).map((d) => [d, pick(['LIKE', 'PRAISE', 'INTEREST']), 'https://www.linkedin.com/feed/update/urn:li:activity:1'])));
+writeFileSync(join(out, 'Comments.csv'), csv(['Date', 'Link', 'Message'], [...dated(412, 2026), ...dated(130, 2025)].map((d) => [d, 'https://www.linkedin.com/feed/update/urn:li:activity:1', 'Great point.'])));
+writeFileSync(join(out, 'Reactions.csv'), csv(['Date', 'Type', 'Link'], [...dated(1240, 2026), ...dated(640, 2025)].map((d) => [d, pick(['LIKE', 'PRAISE', 'PRAISE', 'INTEREST', 'EMPATHY']), 'https://www.linkedin.com/feed/update/urn:li:activity:1'])));
 writeFileSync(join(out, 'Profile.csv'), csv(['First Name', 'Last Name', 'Maiden Name', 'Address', 'Birth Date', 'Headline', 'Summary', 'Industry', 'Zip Code', 'Geo Location', 'Twitter Handles', 'Websites', 'Instant Messengers'],
   [['Alex', 'Rivera', '', '', '', 'Product lead, builder, occasional writer', '', 'Software Development', '', 'Oslo, Norway', '', '', '']]));
 writeFileSync(join(out, 'Positions.csv'), csv(['Company Name', 'Title', 'Description', 'Location', 'Started On', 'Finished On'],
@@ -68,6 +68,31 @@ writeFileSync(join(out, 'Certifications.csv'), csv(['Name', 'Url', 'Authority', 
 writeFileSync(join(out, 'Skills.csv'), csv(['Name'], [['Product strategy'], ['User research'], ['Prototyping']]));
 writeFileSync(join(out, 'Endorsement_Received_Info.csv'), csv(['Endorsement Date', 'Skill Name', 'Endorser First Name', 'Endorser Last Name', 'Endorser Public Url', 'Endorsement Status'],
   [...Array(38).fill('Product strategy'), ...Array(17).fill('User research'), ...Array(6).fill('Prototyping')].map((s) => ['2026/04/02 10:00:00 UTC', s, pick(first), 'Example', '', 'ACCEPTED'])));
+
+// The rest of a typical export: activity the story engine counts (dates only), with fake names and text.
+const when = (y) => new Date(Date.UTC(y, Math.floor(r() * 12), 1 + Math.floor(r() * 27), 8 + Math.floor(r() * 10), Math.floor(r() * 60)));
+const mdy = (d) => `${d.getUTCMonth() + 1}/${d.getUTCDate()}/${String(d.getUTCFullYear()).slice(2)}, ${(d.getUTCHours() % 12) || 12}:${pad(d.getUTCMinutes())} ${d.getUTCHours() < 12 ? 'AM' : 'PM'}`;
+const many = (n, y, row) => Array.from({ length: n }, () => row(when(y)));
+const feed = 'https://www.linkedin.com/feed/update/urn:li:activity:1';
+writeFileSync(join(out, 'InstantReposts.csv'), csv(['Date', 'Link'], [...many(9, 2026, (d) => [stamp(d), feed]), ...many(3, 2025, (d) => [stamp(d), feed])]));
+writeFileSync(join(out, 'Votes.csv'), csv(['Date', 'Link', 'OptionText'], many(5, 2026, (d) => [stamp(d), feed, 'Option A'])));
+writeFileSync(join(out, 'Invitations.csv'), csv(['From', 'To', 'Sent At', 'Message', 'Direction', 'inviterProfileUrl', 'inviteeProfileUrl'],
+  [...many(180, 2026, (d) => ['Alex Rivera', `${pick(first)} Example`, mdy(d), '', 'OUTGOING', '', '']), ...many(140, 2026, (d) => [`${pick(first)} Example`, 'Alex Rivera', mdy(d), 'Hi Alex, great talk!', 'INCOMING', '', ''])]));
+writeFileSync(join(out, 'Endorsement_Given_Info.csv'), csv(['Endorsement Date', 'Skill Name', 'Endorsee First Name', 'Endorsee Last Name', 'Endorsee Public Url', 'Endorsement Status'],
+  [...many(40, 2026, (d) => [stamp(d) + ' UTC', pick(['Design', 'Leadership', 'Python']), pick(first), 'Example', '', 'ACCEPTED']), ...many(15, 2025, (d) => [stamp(d) + ' UTC', 'Design', pick(first), 'Example', '', 'ACCEPTED'])]));
+writeFileSync(join(out, 'Recommendations_Received.csv'), csv(['First Name', 'Last Name', 'Company', 'Job Title', 'Text', 'Creation Date', 'Status'],
+  [...many(3, 2026, (d) => [pick(first), 'Example', pick(companies), 'Engineer', 'Alex is a great colleague.', mdy(d), 'VISIBLE']), ...many(1, 2025, (d) => [pick(first), 'Example', pick(companies), 'PM', 'Recommended.', mdy(d), 'VISIBLE'])]));
+writeFileSync(join(out, 'Recommendations_Given.csv'), csv(['First Name', 'Last Name', 'Company', 'Job Title', 'Text', 'Creation Date', 'Status'], many(2, 2026, (d) => [pick(first), 'Example', pick(companies), 'Designer', 'A pleasure to work with.', mdy(d), 'VISIBLE'])));
+const evTime = (d) => `${MON[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()} 6:00 PM - ${MON[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()} 8:00 PM`;
+writeFileSync(join(out, 'Events.csv'), csv(['Event Name', 'Event Time', 'Status', 'External Url'], [...many(7, 2026, (d) => ['Product meetup', evTime(d), 'APPROVED', '']), ...many(1, 2026, (d) => ['Webinar', evTime(d), 'RELINQUISHED', ''])]));
+const watched = (d) => `${stamp(d).slice(0, 16)} UTC`;
+writeFileSync(join(out, 'Learning.csv'), csv(['Content Title', 'Content Description', 'Content Type', 'Content Last Watched Date (if viewed)', 'Content Completed At (if completed)', 'Content Saved', 'Notes taken on videos (if taken)'],
+  [...many(25, 2026, (d) => ['A course', '', 'COURSE', watched(d), r() < 0.08 ? watched(d) : 'N/A', 'false', '']), ...many(8, 2025, (d) => ['A course', '', 'COURSE', watched(d), 'N/A', 'false', ''])]));
+writeFileSync(join(out, 'Saved_Items.csv'), csv(['savedItem', 'CreatedTime'], [...many(80, 2026, (d) => [feed, stamp(d)]), ...many(30, 2025, (d) => [feed, stamp(d)])]));
+const java = (d) => `${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getUTCDay()]} ${MON[d.getUTCMonth()]} ${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:00 UTC ${d.getUTCFullYear()}`;
+writeFileSync(join(out, 'Company Follows.csv'), csv(['Organization', 'Followed On'], many(22, 2026, (d) => [pick(companies), java(d)])));
+writeFileSync(join(out, 'Member_Follows.csv'), csv(['Date', 'Status', 'FullName'], [...many(30, 2026, (d) => [stamp(d), 'Active', `${pick(first)} Example`]), ...many(3, 2026, (d) => [stamp(d), 'Unfollow', `${pick(first)} Example`])]));
+writeFileSync(join(out, 'Rich_Media.csv'), csv(['Date/Time', 'Media Description', 'Media Link'], many(12, 2026, (d) => [`You uploaded a photo on ${['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()} at 10:00 AM`, '', ''])));
 
 // Creator Analytics workbook, built by hand: a zip of a few XML parts with inline strings.
 const weeklyImp = [0,900,0,2100,800,1200,3100,0,1500,6200,2900,3400,1100,0,2800,5100,48210,4100,1700,3300,6900,1300,3000,3600,0,1100,2600,9100,3100,2900,1200,3300,7700,12400,3800,1400,0,2700,3100,8200,1300,2900,3400,6100,1500,3200,1200,0,1100,2600,5400,900];

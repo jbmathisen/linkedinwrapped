@@ -3,22 +3,23 @@
 //   openai     any OpenAI-compatible endpoint: OpenAI, Ollama, LM Studio, OpenRouter, vLLM, ...
 // Keys come from the request (typed into the local app, held in memory only) or from the environment.
 // Two more paths need no connector at all: your coding agent, or copy-paste into any chat (see AGENTS.md).
-import { SCHEMA, buildPrompt, cleanOptions } from './archetypes.mjs';
+import { SCHEMA, buildPrompt, cleanReply } from './archetypes.mjs';
 
 export const PROVIDERS = {
   anthropic: { label: 'Claude (Anthropic API)', baseUrl: 'https://api.anthropic.com', model: 'claude-opus-5-5', keyEnv: 'ANTHROPIC_API_KEY' },
   openai: { label: 'OpenAI-compatible', baseUrl: 'https://api.openai.com/v1', model: '', keyEnv: 'OPENAI_API_KEY' },
 };
 
-export async function generateOptions(brief, { provider = 'anthropic', apiKey, baseUrl, model, tone, language } = {}) {
+// Returns { analysis, options }. goal, tone and avoid shape the prompt; count and exclude are for rewriting one pitch.
+export async function generateOptions(brief, { provider = 'anthropic', apiKey, baseUrl, model, ...promptOpts } = {}) {
   const p = PROVIDERS[provider];
   if (!p) throw new Error(`Unknown provider "${provider}"`);
   const key = apiKey || process.env[p.keyEnv];
-  const { system, user } = buildPrompt(brief, { tone, language });
+  const { system, user } = buildPrompt(brief, promptOpts);
   const text = provider === 'anthropic'
     ? await anthropic({ key, model: model || p.model, system, user, baseUrl: baseUrl || p.baseUrl })
     : await openaiCompatible({ key, model, system, user, baseUrl: baseUrl || p.baseUrl });
-  return cleanOptions(text);
+  return cleanReply(text);
 }
 
 async function post(url, headers, body) {

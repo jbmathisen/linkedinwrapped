@@ -9,6 +9,7 @@
   "scripts": {
     "start": "node server.mjs",
     "render": "node src/render.mjs",
-    "sample": "node tools/make_sample_export.mjs"
+    "sample": "node tools/make_sample_export.mjs",
+    "test": "node --test tests/privacy.test.mjs tests/story.test.mjs"
   }
 }

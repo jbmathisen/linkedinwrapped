@@ -103,9 +103,11 @@
   <section class="step" data-step="4">
     <header class="head">
       <h1>Every year has a shape.</h1>
-      <p class="lede">Your LLM reads the brief, checks it against ten story shapes, and pitches three. You pick one and edit anything.</p>
+      <p class="lede">Your LLM works through your year like a small team: analyst, brand strategist, story editor, copywriter, LinkedIn SEO and fact checker. It pitches three stories your numbers support. You pick one and edit anything.</p>
     </header>
+    <div class="row"><span class="label" id="goalLabel">What is the post for?</span><div id="goals" class="seg wrap" role="group" aria-labelledby="goalLabel"></div></div>
     <div class="row"><span class="label" id="toneLabel">Tone</span><div id="tones" class="seg" role="group" aria-labelledby="toneLabel"></div></div>
+    <div class="fields"><label class="wide">Don’t mention <span class="muted">optional, the LLM will leave these out</span><input id="avoid" maxlength="300" placeholder="For example: my old employer, the reorg, a client name"></label></div>
     <div class="tabs" id="providers" role="tablist" aria-label="Which LLM writes the story">
       <button data-p="anthropic" class="on" role="tab">Claude</button>
       <button data-p="openai" role="tab">OpenAI · Ollama · LM Studio</button>
@@ -142,6 +144,7 @@
       <button class="go" id="usePaste">Use this answer</button>
     </div>
     <p id="storyMsg" class="msg" role="status"></p>
+    <div id="analysisBox" class="analysis" hidden></div>
     <div id="options" class="proposals"></div>
     <div id="editor" class="editor" hidden>
       <h2>Make it yours</h2>
@@ -173,13 +176,19 @@
         </div>
         <button class="go wide" id="pdf">Download PDF</button>
         <p id="pdfMsg" class="msg" role="status"></p>
+        <h2 class="kit">Posting kit</h2>
+        <div class="fold" aria-label="How the start of your post looks in the feed"><span class="fold-label">In the feed</span><p id="foldText"></p></div>
         <label>Caption<textarea id="caption" rows="7"></textarea></label>
-        <button class="btn" data-copy="caption">Copy caption</button>
-        <details class="tips"><summary>Posting it</summary>
+        <div class="row"><button class="btn" data-copy="caption">Copy caption</button><button class="btn" id="copyAll">Copy caption + hashtags</button></div>
+        <label>Document title <span class="muted">shown on the carousel in the feed</span><input id="docTitle" maxlength="90"></label>
+        <button class="btn" data-copy="docTitle">Copy title</button>
+        <label>Hashtags<input id="tags" placeholder="ProductManagement BuildInPublic"></label>
+        <details class="tips" open><summary>Posting it</summary>
           <ol>
             <li>On LinkedIn, start a post and choose <i>Add a document</i>.</li>
-            <li>Upload the PDF and give it a title. Viewers see the title on the carousel.</li>
-            <li>Paste the caption. Post on your busiest weekday, around your busiest hour.</li>
+            <li>Upload the PDF and paste the document title.</li>
+            <li>Paste the caption. <span id="whenToPost">Post when your audience is around.</span></li>
+            <li>Stay for the first hour and answer comments. Replies count more than likes.</li>
           </ol>
         </details>
       </div>

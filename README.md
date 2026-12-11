@@ -33,8 +33,8 @@ npm start
 | 01 | **Style** | Pick one of six looks. You can switch at the end. |
 | 02 | **Data** | Drop your export zip, a folder, or the CSVs. Add the Creator Analytics `.xlsx` for impressions. You can also add what LinkedIn doesn't know: GitHub repos, sites shipped, AI conversations, notes. |
 | 03 | **Review** | See every number we found, and the exact brief your LLM will get. Toggle off anything you'd rather not share. |
-| 04 | **Story** | Your LLM checks the brief against ten story shapes and pitches three. Pick one, then edit the title, chapters, slides and post caption. |
-| 05 | **Carousel** | Preview it slide by slide, try other styles, download the PDF, copy the caption. |
+| 04 | **Story** | Say what the post is for and what to leave out. Your LLM works through your year as a small team (analyst, brand strategist, story editor, copywriter, LinkedIn SEO, fact checker) and pitches three stories your numbers support. Any number not in your data is flagged. Pick one, then edit the title, chapters, slides and caption. |
+| 05 | **Carousel** | Preview it slide by slide, try other styles, download the PDF. The posting kit shows how your first lines look before "…see more", with a document title and hashtags to copy. |
 
 | Pick a style | Check your numbers |
 |---|---|
@@ -82,11 +82,11 @@ With a local model (Ollama, LM Studio) nothing leaves your computer at all. Larg
 
 ## Story shapes
 
-The LLM picks the three that your numbers actually support:
+Every story is about one year (the latest in your export, or the one you pick), with only the year before as a baseline. The parser counts that year's posts, comments, reactions, reposts, invitations, endorsements, recommendations, events, courses, saves and follows, then ranks the most surprising facts so the LLM quotes rather than calculates. The LLM only sees the shapes your numbers support:
 
-**The Breakout**: one post changed the year · **Building in Public**: shipping and sharing became one act · **Quiet Compounding**: just showing up, week after week · **The Pivot**: a new role split the year in two · **The Comeback**: from silence to a rhythm · **Network Effect**: the year was about people · **The Teacher**: you gave more than you posted · **Signal over Noise**: few posts, big reach · **The Listener**: an honest year in the audience · **Chapter Two**: this year set something up
+**The Breakout**: one post changed the year · **Building in Public**: shipping and sharing became one act · **Quiet Compounding**: just showing up, week after week · **The Pivot**: a new role split the year in two · **The Comeback**: from silence to a rhythm · **Network Effect**: the year was about people · **The Teacher**: you gave more than you posted · **Signal over Noise**: few posts, big reach · **The Listener**: an honest year in the audience · **Chapter Two**: this year set something up · **The Multiplier**: everything grew at once · **The Conversationalist**: the real work happened in the comments · **The Cheerleader**: a year of celebrating others · **The Door Opener**: you sent the first message · **Vouched For**: others put their name behind you · **The Student**: a year of learning · **The Curator**: you collected the best of the feed · **In the Room**: the year happened offline too · **Milestone Year**: a round number crossed · **The Honest Year**: not the loudest year, and that's the story
 
-Tones: proud, humble, playful, deadpan, candid. Shapes live in [`src/story/archetypes.mjs`](src/story/archetypes.mjs). Add your own.
+Goals: celebrate, thank people, open doors, grow an audience, reflect honestly, announce what's next. Tones: proud, humble, playful, deadpan, candid. Shapes live in [`src/story/archetypes.mjs`](src/story/archetypes.mjs); the thinking behind them is in [`docs/story-engine.md`](docs/story-engine.md). Add your own.
 
 ## Styles
 

@@ -4,7 +4,7 @@ const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const fmt = (n) => (typeof n === 'number' ? n.toLocaleString('en-US') : n ?? '—');
 
-const S = { step: 1, themes: [], theme: null, variant: null, tone: 'proud', provider: 'anthropic', options: [], chosen: null, analysis: null, story: null, slide: 1, slides: 1, meta: null };
+const S = { step: 1, themes: [], theme: null, variant: null, tone: 'proud', goal: 'celebrate', provider: 'anthropic', options: [], chosen: null, analysis: null, story: null, slide: 1, slides: 1, meta: null };
 
 async function api(path, body, headers = {}) {
   const res = await fetch(path, body === undefined ? {} : { method: 'POST', headers: body instanceof Blob ? headers : { 'content-type': 'application/json', ...headers }, body: body instanceof Blob ? body : JSON.stringify(body) });
@@ -92,7 +92,7 @@ async function addFiles(list) {
   showFiles();
 }
 function showFiles() {
-  $('#fileList').innerHTML = [...files].slice(0, 40).map((f) => `<li>${esc(f)}</li>`).join('') + (files.size > 40 ? `<li>+ ${files.size - 40} more</li>` : '');
+  $('#fileList').innerHTML = [...files].slice(0, 12).map((f) => `<li>${esc(f)}</li>`).join('') + (files.size > 12 ? `<li>+ ${files.size - 12} more</li>` : '');
   msg($('#dataMsg'), files.size ? `${files.size} file${files.size > 1 ? 's' : ''} ready` : '');
   rail();
 }
@@ -152,8 +152,10 @@ $$('[data-opt]').forEach((i) => i.addEventListener('change', () => S.analysis &&
 // ---------- 04 story ----------
 let poll = null, agentSince = 0;
 function renderStoryStep() {
+  $('#goals').innerHTML = Object.entries(S.meta?.goals ?? {}).map(([k, label]) => `<button class="chip ${k === S.goal ? 'on' : ''}" data-goal="${k}" aria-pressed="${k === S.goal}">${esc(label)}</button>`).join('');
+  $$('#goals .chip').forEach((b) => b.addEventListener('click', () => { S.goal = b.dataset.goal; renderStoryStep(); refreshPrompt(); }));
   $('#tones').innerHTML = (S.meta?.tones ?? []).map((t) => `<button class="chip ${t === S.tone ? 'on' : ''}" data-tone="${t}" aria-pressed="${t === S.tone}">${t}</button>`).join('');
-  $$('#tones .chip').forEach((b) => b.addEventListener('click', () => { S.tone = b.dataset.tone; renderStoryStep(); api('/api/prompt', { tone: S.tone }).catch(() => {}); }));
+  $$('#tones .chip').forEach((b) => b.addEventListener('click', () => { S.tone = b.dataset.tone; renderStoryStep(); refreshPrompt(); }));
   const env = S.meta?.providers?.anthropic?.hasEnvKey;
   $('#anthropicEnv').textContent = env ? 'found in ANTHROPIC_API_KEY, leave blank' : '';
   if (!S.analysis) msg($('#storyMsg'), 'Add your data in step 02 first, or write the story yourself.');
@@ -165,50 +167,73 @@ function setProvider(p) {
   $$('.panel').forEach((el) => (el.hidden = el.dataset.p !== p));
   clearInterval(poll);
   if (p === 'agent' && S.step === 4) {
+    refreshPrompt();
     agentSince = Date.now() - 2000;
     poll = setInterval(async () => {
       const r = await api('/api/story/options').catch(() => null);
-      if (r?.options && r.updated > agentSince) { clearInterval(poll); showOptions(r.options); $('#agentWait').textContent = 'Got it. Pick a story below.'; $('#agentWait').classList.add('done'); }
+      if (r?.options && r.updated > agentSince) { clearInterval(poll); showOptions(r); $('#agentWait').textContent = 'Got it. Pick a story below.'; $('#agentWait').classList.add('done'); }
     }, 3000);
   }
 }
 $$('#providers button').forEach((b) => b.addEventListener('click', () => setProvider(b.dataset.p)));
+// Goal, tone and the avoid list go into every prompt, including the file a coding agent reads.
+const storyOpts = () => ({ goal: S.goal, tone: S.tone, avoid: $('#avoid').value.trim() });
+const refreshPrompt = () => S.analysis && api('/api/prompt', storyOpts()).catch(() => {});
+$('#avoid').addEventListener('change', refreshPrompt);
+const providerCfg = (p) => p === 'anthropic' ? { apiKey: $('#anthropicKey').value.trim(), model: $('#anthropicModel').value.trim() } : { apiKey: $('#oaKey').value.trim(), baseUrl: $('#oaBase').value.trim(), model: $('#oaModel').value.trim() };
 $$('[data-preset]').forEach((b) => b.addEventListener('click', () => { const [u, m] = b.dataset.preset.split('|'); $('#oaBase').value = u; $('#oaModel').value = m; $('#oaModel').focus(); }));
 
 $$('[data-gen]').forEach((b) => b.addEventListener('click', async () => {
   const p = b.dataset.gen;
-  const cfg = p === 'anthropic' ? { apiKey: $('#anthropicKey').value.trim(), model: $('#anthropicModel').value.trim() } : { apiKey: $('#oaKey').value.trim(), baseUrl: $('#oaBase').value.trim(), model: $('#oaModel').value.trim() };
   b.disabled = true;
   msg($('#storyMsg'), 'Reading your year and pitching three stories. This can take a minute', 'busy');
-  try { showOptions((await api('/api/story/generate', { provider: p, tone: S.tone, ...cfg })).options); }
+  try { showOptions(await api('/api/story/generate', { provider: p, ...storyOpts(), ...providerCfg(p) })); }
   catch (e) { msg($('#storyMsg'), e.message, 'err'); }
   finally { b.disabled = false; }
 }));
 $('#copyPrompt').addEventListener('click', async () => {
-  try { const { prompt } = await api('/api/prompt', { tone: S.tone }); await navigator.clipboard.writeText(prompt); msg($('#promptMsg'), 'Copied. Paste it into your chat.'); }
+  try { const { prompt } = await api('/api/prompt', storyOpts()); await navigator.clipboard.writeText(prompt); msg($('#promptMsg'), 'Copied. Paste it into your chat.'); }
   catch (e) { msg($('#promptMsg'), e.message, 'err'); }
 });
 $('#usePaste').addEventListener('click', async () => {
-  try { showOptions((await api('/api/story/options', { text: $('#pasteBox').value })).options); }
+  try { showOptions(await api('/api/story/options', { text: $('#pasteBox').value })); }
   catch (e) { msg($('#storyMsg'), 'Could not read that answer: ' + e.message, 'err'); }
 });
 
 const archName = (id) => S.meta?.archetypes?.find((a) => a.id === id)?.name ?? id;
-function showOptions(options) {
+// { analysis, options }: what the analyst found, then the pitches. Numbers not in the brief are flagged.
+function showOptions({ analysis, options }) {
   S.options = options;
+  const a = analysis;
+  $('#analysisBox').hidden = !a;
+  if (a) $('#analysisBox').innerHTML = `<h2>What stood out in your year</h2>
+    <ol>${a.topFacts.map((f) => `<li>${esc(f)}</li>`).join('')}</ol>
+    <dl><dt>Who it is for</dt><dd>${esc(a.audience)}</dd><dt>The one thing to remember</dt><dd>${esc(a.remember)}</dd></dl>`;
   msg($('#storyMsg'), 'Pick the one that sounds like your year. You can edit everything after.');
+  const canRedo = S.provider === 'anthropic' || S.provider === 'openai';
   $('#options').innerHTML = options.map((o, i) => `
-    <button class="option" data-i="${i}" aria-pressed="false">
-      <span class="arch">${esc(archName(o.archetype))}<em>Chosen</em></span>
-      <h2>${esc(o.title)}</h2><p>${esc(o.kicker)}</p>
-      <ol>${o.chapters.map((c) => `<li>${esc(c)}</li>`).join('')}</ol>
-      <p class="why">${esc(o.why)}</p>
-    </button>`).join('');
+    <div class="pitch">
+      <button class="option" data-i="${i}" aria-pressed="false">
+        <span class="arch">${esc(archName(o.archetype))}<em>Chosen</em></span>
+        <h2>${esc(o.title)}</h2><p>${esc(o.kicker)}</p>
+        ${o.hook ? `<p class="hook">${esc(o.hook)}</p>` : ''}
+        <ol>${o.chapters.map((c) => `<li>${esc(c)}</li>`).join('')}</ol>
+        ${o.unverified?.length ? `<p class="flag">Check ${o.unverified.map(esc).join(', ')}: not in your numbers.</p>` : ''}
+        <p class="why">${esc(o.why)}</p>
+      </button>
+      ${canRedo ? `<button class="btn redo" data-redo="${i}">Pitch a different one</button>` : ''}
+    </div>`).join('');
   rail();
   $$('.option').forEach((el) => el.addEventListener('click', () => choose(S.options[+el.dataset.i], el)));
+  $$('[data-redo]').forEach((b) => b.addEventListener('click', async () => {
+    b.disabled = true; b.textContent = 'Writing';
+    try { showOptions(await api('/api/story/regenerate', { index: +b.dataset.redo, provider: S.provider, ...storyOpts(), ...providerCfg(S.provider) })); }
+    catch (e) { msg($('#storyMsg'), e.message, 'err'); b.disabled = false; b.textContent = 'Pitch a different one'; }
+  }));
 }
-const SCENES = ['cover', 'reach', 'posts', 'rhythm', 'topPost', 'network', 'builder', 'closing'];
-const SCENE_NAMES = { cover: 'Cover', reach: 'Reach', posts: 'Posts', rhythm: 'Rhythm', topPost: 'Top post', network: 'Network', builder: 'Builder', closing: 'Closing' };
+const SCENES = ['cover', 'reach', 'posts', 'rhythm', 'topPost', 'network', 'conversation', 'generosity', 'outreach', 'learning', 'curiosity', 'events', 'milestone', 'builder', 'closing'];
+const SCENE_NAMES = { cover: 'Cover', reach: 'Reach', posts: 'Posts', rhythm: 'Rhythm', topPost: 'Top post', network: 'Network', builder: 'Builder', closing: 'Closing',
+  conversation: 'Comments', generosity: 'Giving', outreach: 'Outreach', learning: 'Learning', curiosity: 'Curiosity', events: 'Events', milestone: 'Milestone' };
 function choose(o, el) {
   S.chosen = structuredClone(o);
   $$('.option').forEach((x) => { x.classList.toggle('on', x === el); x.setAttribute('aria-pressed', x === el); });
@@ -224,9 +249,14 @@ function choose(o, el) {
   $('#editor').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 $('#writeOwn').addEventListener('click', () => choose({ archetype: 'chapter-two', title: '', kicker: '', chapters: ['', '', ''], deck: S.themes.find((t) => t.id === S.theme)?.deck ?? ['cover', 'posts', 'closing'], caption: '', why: '' }, null));
+// Keep the order the LLM chose; slides switched on by hand go in before the closing slide.
+function deckOrder() {
+  const on = $$('#eDeck .chip.on').map((b) => b.dataset.s), picked = (S.chosen?.deck ?? []).filter((s) => on.includes(s) && s !== 'closing');
+  return [...picked, ...on.filter((s) => !picked.includes(s) && s !== 'closing'), 'closing'];
+}
 $('#build').addEventListener('click', async () => {
   const option = { ...S.chosen, title: $('#eTitle').value.trim() || 'My year on LinkedIn', kicker: $('#eKicker').value.trim(), caption: $('#eCaption').value,
-    chapters: $$('.eCh').map((i) => i.value.trim()).filter(Boolean), deck: $$('#eDeck .chip.on').map((b) => b.dataset.s) };
+    chapters: $$('.eCh').map((i) => i.value.trim()).filter(Boolean), deck: deckOrder() };
   try {
     if (!S.analysis) throw new Error('Add your data in step 02 first.');
     S.story = (await api('/api/story/choose', { option, name: $('#eName').value.trim(), extra: extras() })).story;
@@ -240,6 +270,11 @@ function renderStudio() {
   $('#sampleNote').hidden = !sample;
   $('#deckTitle').textContent = S.story?.arc?.title ?? 'Sample story';
   $('#caption').value = S.story?.caption ?? '';
+  $('#docTitle').value = S.story?.post?.documentTitle || S.story?.arc?.title || '';
+  $('#tags').value = (S.story?.post?.hashtags ?? []).map((h) => '#' + h).join(' ');
+  const st = S.analysis?.stats;
+  $('#whenToPost').textContent = st?.busiestWeekday && st?.busiestHour ? `You post most on ${st.busiestWeekday}s around ${st.busiestHour}, so your readers are used to hearing from you then.` : 'Post when your audience is around.';
+  fold();
   $('#themeSwitch').innerHTML = S.themes.map((t) => `<option value="${t.id}" ${t.id === S.theme ? 'selected' : ''}>${esc(t.name)}</option>`).join('');
   const t = S.themes.find((x) => x.id === S.theme);
   $('#variantWrap').hidden = t.variants.length < 2;
@@ -275,6 +310,18 @@ $('#pdf').addEventListener('click', async () => {
   finally { b.disabled = false; }
 });
 
+// LinkedIn shows roughly the first 140 characters (or three lines) before "...see more".
+function fold() {
+  const t = $('#caption').value.trim(), lines = t.split('\n').slice(0, 3).join('\n');
+  const cut = lines.length > 140 ? lines.slice(0, 140).replace(/\s+\S*$/, '') : lines;
+  $('#foldText').innerHTML = esc(cut || 'Your caption starts here.') + (t.length > cut.length ? ' <span class="more">…see more</span>' : '');
+}
+$('#caption').addEventListener('input', fold);
+const tagLine = () => $('#tags').value.split(/[\s,]+/).filter(Boolean).map((h) => '#' + h.replace(/^#/, '')).join(' ');
+$('#copyAll').addEventListener('click', async () => {
+  await navigator.clipboard.writeText([$('#caption').value.trim(), tagLine()].filter(Boolean).join('\n\n'));
+  const b = $('#copyAll'), was = b.textContent; b.textContent = 'Copied'; setTimeout(() => (b.textContent = was), 1500);
+});
 $$('[data-copy]').forEach((b) => b.addEventListener('click', async () => {
   const el = $('#' + b.dataset.copy);
   await navigator.clipboard.writeText(el.value ?? el.textContent);
@@ -292,7 +339,7 @@ $$('[data-copy]').forEach((b) => b.addEventListener('click', async () => {
   if (demo) {
     const r = await api('/api/sample', {}); r.files.forEach((f) => files.add(`sample / ${f}`)); showFiles();
     if (demo >= 3) await analyze();
-    if (demo >= 4) { const o = await api('/api/story/options'); if (o.options) showOptions(o.options); }
+    if (demo >= 4) { const o = await api('/api/story/options'); if (o.options) showOptions(o); }
   }
   go(demo || 1);
 })();
