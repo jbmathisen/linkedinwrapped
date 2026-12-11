@@ -118,18 +118,18 @@ The code is small on purpose.
 
 ```
 server.mjs                local app server
-app/                      onboarding UI (plain HTML, CSS, JS)
+app/                      onboarding UI (plain HTML, CSS, JS; see DESIGN.md)
 src/parse/                zip/CSV/xlsx readers + LinkedIn export parser
 src/story/                story shapes, prompt, LLM connectors
 src/core/                 scenes, deck builder, shared helpers
 src/elements/             layers, type, charts, chrome used by themes
 src/themes/*.mjs          one file per style
-assets/                   backgrounds + manifest.json (prompts and sources)
+assets/                   backgrounds, manifest.json, bundled fonts
 examples/                 synthetic story and sample export (fake person)
-tools/                    dither, pixel sort, contact sheet, sample export
+tools/                    dither, pixel sort, contact sheet, sample export, fonts
 ```
 
-- **New style:** copy a file in `src/themes/` and change it. A theme is `{ id, name, fonts, deck, variants, css(t), scenes: { cover(sc, ctx), … } }`. Missing scenes fall back to `stat`. Run `npm run render -- --theme yours`.
+- **New style:** copy a file in `src/themes/` and change it. A theme is `{ id, name, fonts, deck, variants, css(t), scenes: { cover(sc, ctx), … } }`. Missing scenes fall back to `stat`. Run `npm run render -- --theme yours`. If it uses new Google fonts, run `node tools/fetch-fonts.mjs` to bundle them so it renders offline.
 - **New story shape:** add an entry to `ARCHETYPES` in `src/story/archetypes.mjs`.
 - **New data source:** add fields under `extra` (see `examples/dummy-story.json`) and show them in the `builder` scene.
 
@@ -138,6 +138,8 @@ Pull requests are welcome. Please test with `examples/sample-export`, never with
 ## Credits and license
 
 - Code: [MIT](LICENSE).
-- Artwork in `assets/` and `docs/`: free to use, remix and redistribute ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)). The backgrounds were generated with AI image models; `assets/manifest.json` lists each prompt.
+- Artwork in `assets/` (except `assets/fonts/`) and `docs/`: free to use, remix and redistribute ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)). The backgrounds were generated with AI image models; `assets/manifest.json` lists each prompt.
 - The dither style reinterprets public-domain (CC0) works from [The Metropolitan Museum of Art Open Access](https://www.metmuseum.org/about-the-met/policies-and-documents/open-access): a marble head of Herakles, a marble kouros, Dürer's *Melencolia I*, Blaeu's celestial globe, Stubbs's *Anatomy of the Horse*, and a Corinthian capital engraving. Object IDs are in the manifest.
+- Fonts: Libre Franklin (the app) and the carousel fonts in `assets/fonts/` are under the [SIL Open Font License](assets/fonts/OFL.md). Everything runs offline; nothing is loaded from the internet.
+- The app's design was directed with [Impeccable](https://github.com/pbakaus/impeccable) (Apache-2.0); its decisions are in `PRODUCT.md` and `DESIGN.md`.
 - Not affiliated with or endorsed by LinkedIn. LinkedIn is a trademark of LinkedIn Corporation.

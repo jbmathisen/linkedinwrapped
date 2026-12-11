@@ -23,6 +23,11 @@ body.single .slide { display: none; } body.single .slide.on { display: block; }`
 
 export const themeIds = () => readdirSync(join(root, 'src/themes')).filter((f) => f.endsWith('.mjs')).map((f) => f.replace('.mjs', '')).sort();
 
+// Fonts ship in assets/fonts (tools/fetch-fonts.mjs), so decks render offline.
+// Same relative base as the backgrounds; falls back to Google Fonts if the folder is missing.
+const localFonts = existsSync(join(root, 'assets/fonts/fonts.css'));
+const fontLinks = (theme) => (localFonts ? '<link rel="stylesheet" href="../../assets/fonts/fonts.css">' : googleFonts(theme.fonts));
+
 export async function loadTheme(id) {
   if (!themeIds().includes(id)) throw new Error(`Unknown theme "${id}"`);
   return (await import(pathToFileURL(join(root, 'src/themes', id + '.mjs')).href)).default;
@@ -38,7 +43,7 @@ export async function buildDeck(themeId, variant, story, order) {
   const ctx = { t, story, derived, variant: v };
   const slides = scenes.map((sc) => (theme.scenes[sc.type] ?? theme.scenes.stat)(sc, ctx));
   const html = `<!doctype html><html><head><meta charset="utf-8"><title>${theme.name} ${v}</title>
-${googleFonts(theme.fonts)}<style>${BASE_CSS}${theme.css(t)}</style></head><body>
+${fontLinks(theme)}<style>${BASE_CSS}${theme.css(t)}</style></head><body>
 ${slides.map((s, i) => `<section class="slide s-${scenes[i].type}" data-i="${i + 1}">${s}</section>`).join('\n')}
 <script>const n=new URLSearchParams(location.search).get('slide');if(n){document.body.classList.add('single');document.querySelector('.slide[data-i="'+n+'"]').classList.add('on');}</script>
 </body></html>`;

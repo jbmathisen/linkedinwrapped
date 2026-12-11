@@ -28,7 +28,7 @@ An open-source, free alternative to paid "LinkedIn recap" services. It runs enti
 ## Capabilities and Constraints
 
 - No dependencies: plain HTML, CSS and JS, no build step, nothing to `npm install`.
-- Works offline: the app must look right with no internet, so no web fonts or CDNs in the app UI. (The carousel themes currently load Google Fonts; open decision whether to bundle them.)
+- Works offline: no web fonts or CDNs. The app and the carousel fonts are bundled (`app/fonts/`, `assets/fonts/`).
 - Privacy must stay visible: the app makes clear it runs locally and shows exactly what is sent to the LLM.
 - PDF export needs Chrome or Edge on the machine.
 - Six carousel styles exist (Swiss spray, Data poetry, Body heat, Spray, Riso color block, Dither), several with palettes.
