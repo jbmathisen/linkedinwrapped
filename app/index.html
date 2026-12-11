@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LinkedIn Wrapped — make your year</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/app/style.css">
+</head>
+<body>
+<div class="grain"></div>
+<header>
+  <div class="logo">Wrapped<span>/</span><em id="yr">26</em></div>
+  <nav id="rail">
+    <button data-step="1"><b>01</b>Style</button>
+    <button data-step="2"><b>02</b>Data</button>
+    <button data-step="3"><b>03</b>Review</button>
+    <button data-step="4"><b>04</b>Story</button>
+    <button data-step="5"><b>05</b>Carousel</button>
+  </nav>
+  <div class="local"><i></i>Running locally</div>
+</header>
+
+<main>
+  <!-- 01 STYLE -->
+  <section class="step" data-step="1">
+    <div class="intro">
+      <p class="eyebrow">01 — Pick a look</p>
+      <h1>Your year,<br><em>as a carousel.</em></h1>
+      <p class="lede">Turn your LinkedIn data export into a 1080×1350 carousel PDF, with a story found by the LLM you choose. Everything runs on your machine. You can switch styles at the end too.</p>
+    </div>
+    <div id="themes" class="themes"></div>
+    <div class="bar"><span id="themePick" class="muted"></span><button class="go" data-next="2">Use this style →</button></div>
+  </section>
+
+  <!-- 02 DATA -->
+  <section class="step" data-step="2">
+    <div class="intro">
+      <p class="eyebrow">02 — Bring your data</p>
+      <h1>Drop your<br><em>LinkedIn export.</em></h1>
+    </div>
+    <div class="grid2">
+      <div>
+        <label id="drop" class="drop">
+          <input id="zip" type="file" accept=".zip,.csv,.xlsx" multiple hidden>
+          <strong>Drop the .zip here</strong>
+          <span>or click to choose files. The zip, its unpacked CSVs, and the Creator Analytics .xlsx all work.</span>
+        </label>
+        <div class="row">
+          <label class="ghost">Choose a folder<input id="folder" type="file" webkitdirectory hidden></label>
+          <button class="ghost" id="useSample">Try the sample data</button>
+        </div>
+        <ul id="fileList" class="files"></ul>
+        <details class="extras" open>
+          <summary>Add what LinkedIn doesn't know <span class="muted">optional</span></summary>
+          <div class="fields">
+            <label>GitHub repos this year<input data-extra="githubRepos" type="number" min="0" placeholder="14"></label>
+            <label>Websites or apps shipped<input data-extra="websitesShipped" type="number" min="0" placeholder="6"></label>
+            <label>AI conversations<input data-extra="aiConversations" type="number" min="0" placeholder="930"></label>
+            <label>What you mostly used AI for<input data-extra="aiTopTheme" placeholder="Prototyping product ideas"></label>
+          </div>
+          <label class="wide">Anything else the story should know<textarea id="notes" rows="3" placeholder="Changed teams in spring, spoke at my first conference, started a newsletter…"></textarea></label>
+        </details>
+      </div>
+      <aside class="howto">
+        <p class="eyebrow">No export yet?</p>
+        <ol>
+          <li><b>Data export.</b> LinkedIn → Me → Settings &amp; Privacy → Data privacy → <em>Get a copy of your data</em>. Pick “Download larger data archive”. It arrives by email, usually within a day.</li>
+          <li><b>Analytics</b> <span class="muted">(for impressions and reach)</span>. Me → Posts &amp; Activity → open your post analytics → set the range to the whole year → <em>Export</em>. Drop that .xlsx here too.</li>
+          <li><b>Not on LinkedIn’s clock?</b> Try the sample data now and swap in yours later.</li>
+        </ol>
+        <p class="muted small">Nothing is uploaded anywhere. Files go to the small server you just started, on this computer.</p>
+      </aside>
+    </div>
+    <div class="bar"><button class="back" data-next="1">←</button><span id="dataMsg" class="muted"></span><button class="go" id="analyze">Read my year →</button></div>
+  </section>
+
+  <!-- 03 REVIEW -->
+  <section class="step" data-step="3">
+    <div class="intro">
+      <p class="eyebrow">03 — Check what we found</p>
+      <h1 id="reviewTitle">Here’s<br><em>your year.</em></h1>
+      <div class="row"><label class="inline">Year <select id="year"></select></label><span id="found" class="chips"></span></div>
+    </div>
+    <div id="numbers" class="numbers"></div>
+    <div class="grid2">
+      <div>
+        <p class="eyebrow">What your LLM will see</p>
+        <label class="toggle"><input type="checkbox" data-opt="includePosts" checked><span></span>First line of each of your posts <em class="muted">helps it match your voice</em></label>
+        <label class="toggle"><input type="checkbox" data-opt="includeCompanies" checked><span></span>Companies of your new connections <em class="muted">counts only, no names</em></label>
+        <label class="toggle"><input type="checkbox" data-opt="includeName" checked><span></span>Your first name and headline</label>
+        <p class="muted small">Never sent: connection names, messages, emails, phone numbers, addresses. Numbers on the slides come from this page, not from the model.</p>
+      </div>
+      <details class="brief"><summary>Show the exact brief <span id="briefSize" class="muted"></span></summary><pre id="brief"></pre></details>
+    </div>
+    <div class="bar"><button class="back" data-next="2">←</button><span></span><button class="go" data-next="4">Find my story →</button></div>
+  </section>
+
+  <!-- 04 STORY -->
+  <section class="step" data-step="4">
+    <div class="intro">
+      <p class="eyebrow">04 — Find the story</p>
+      <h1>Every year<br><em>has a shape.</em></h1>
+      <p class="lede">Your LLM reads the brief, checks it against ten story shapes, and pitches three. You pick one and edit anything.</p>
+    </div>
+    <div class="row"><span class="label">Tone</span><div id="tones" class="chips pick"></div></div>
+    <div class="tabs" id="providers">
+      <button data-p="anthropic" class="on">Claude</button>
+      <button data-p="openai">OpenAI · Ollama · LM Studio</button>
+      <button data-p="agent">My coding agent</button>
+      <button data-p="paste">Copy &amp; paste</button>
+    </div>
+    <div class="panel" data-p="anthropic">
+      <div class="fields">
+        <label>API key <span id="anthropicEnv" class="muted"></span><input id="anthropicKey" type="password" autocomplete="off" placeholder="sk-ant-…"></label>
+        <label>Model<input id="anthropicModel" placeholder="claude-opus-5-5"></label>
+      </div>
+      <p class="muted small">The key stays in this tab and goes only to api.anthropic.com through your local server. It is never saved. Or set ANTHROPIC_API_KEY before <code>npm start</code>.</p>
+      <button class="go" data-gen="anthropic">Pitch me three stories</button>
+    </div>
+    <div class="panel" data-p="openai" hidden>
+      <div class="row presets"><button class="ghost" data-preset="https://api.openai.com/v1|">OpenAI</button><button class="ghost" data-preset="http://localhost:11434/v1|llama3.1">Ollama</button><button class="ghost" data-preset="http://localhost:1234/v1|">LM Studio</button><button class="ghost" data-preset="https://openrouter.ai/api/v1|">OpenRouter</button></div>
+      <div class="fields">
+        <label>Base URL<input id="oaBase" value="http://localhost:11434/v1"></label>
+        <label>Model<input id="oaModel" value="llama3.1"></label>
+        <label>API key <span class="muted">blank for local models</span><input id="oaKey" type="password" autocomplete="off"></label>
+      </div>
+      <p class="muted small">A local model keeps everything on your machine. Bigger models write better stories.</p>
+      <button class="go" data-gen="openai">Pitch me three stories</button>
+    </div>
+    <div class="panel" data-p="agent" hidden>
+      <p>Claude Code, Codex, Cursor or any agent with file access can write the story for you, with no API key in this app.</p>
+      <div class="say"><span>Tell your agent:</span><code id="agentLine">Read data/story-prompt.md in the linkedinwrapped repo and write your answer to data/story-options.json</code><button class="ghost" data-copy="agentLine">Copy</button></div>
+      <p class="muted small">This page checks for its answer every few seconds.</p>
+      <div id="agentWait" class="wait">Waiting for data/story-options.json…</div>
+    </div>
+    <div class="panel" data-p="paste" hidden>
+      <p>Paste the prompt into any chat (Claude, ChatGPT, Gemini, Le Chat…), then paste its answer back.</p>
+      <div class="row"><button class="ghost" id="copyPrompt">Copy the prompt</button><span id="promptMsg" class="muted"></span></div>
+      <textarea id="pasteBox" rows="6" placeholder="Paste the JSON answer here"></textarea>
+      <button class="go" id="usePaste">Use this answer</button>
+    </div>
+    <p id="storyMsg" class="msg"></p>
+    <div id="options" class="options"></div>
+    <div id="editor" class="editor" hidden>
+      <p class="eyebrow">Make it yours</p>
+      <div class="fields">
+        <label class="wide">Cover title<input id="eTitle"></label>
+        <label class="wide">Kicker<input id="eKicker"></label>
+        <label>Chapter 1<input class="eCh"></label><label>Chapter 2<input class="eCh"></label><label>Chapter 3<input class="eCh"></label>
+        <label class="wide">Name on the cover<input id="eName"></label>
+      </div>
+      <div class="row"><span class="label">Slides</span><div id="eDeck" class="chips pick multi"></div></div>
+      <label class="wide">Post caption<textarea id="eCaption" rows="4"></textarea></label>
+    </div>
+    <div class="bar"><button class="back" data-next="3">←</button><button class="ghost" id="writeOwn">I’ll write it myself</button><button class="go" id="build" disabled>Build my carousel →</button></div>
+  </section>
+
+  <!-- 05 CAROUSEL -->
+  <section class="step" data-step="5">
+    <div class="studio">
+      <div class="stage">
+        <div id="frameBox" class="frame"><iframe id="deck" title="Carousel preview"></iframe></div>
+        <div class="row center"><button class="ghost" id="prev">←</button><span id="pos" class="mono">1 / 1</span><button class="ghost" id="next">→</button></div>
+      </div>
+      <div class="side">
+        <p class="eyebrow">05 — Your carousel</p>
+        <h2 id="deckTitle"><em>Ready.</em></h2>
+        <div id="sampleNote" class="note" hidden>Showing the sample story. Add your own data in step 02.</div>
+        <span class="label">Style</span>
+        <div id="themeSwitch" class="chips pick"></div>
+        <div id="variantSwitch" class="chips pick"></div>
+        <button class="go wide" id="pdf">Download PDF</button>
+        <p id="pdfMsg" class="msg"></p>
+        <span class="label">Caption</span>
+        <textarea id="caption" rows="6"></textarea>
+        <button class="ghost" data-copy="caption">Copy caption</button>
+        <details class="tips"><summary>Posting it</summary>
+          <ol>
+            <li>On LinkedIn, start a post and choose <em>Add a document</em>.</li>
+            <li>Upload the PDF and give it a title. Viewers see the title on the carousel.</li>
+            <li>Paste the caption. Post on your busiest weekday, around your busiest hour.</li>
+          </ol>
+        </details>
+      </div>
+    </div>
+  </section>
+</main>
+<script type="module" src="/app/app.js"></script>
+</body>
+</html>

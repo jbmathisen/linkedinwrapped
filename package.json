@@ -1,0 +1,14 @@
+{
+  "name": "linkedinwrapped",
+  "version": "0.1.0",
+  "description": "Turn your own LinkedIn data export into a Wrapped-style carousel, with a story found by the LLM you choose. Runs locally, no dependencies.",
+  "license": "MIT",
+  "type": "module",
+  "private": true,
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server.mjs",
+    "render": "node src/render.mjs",
+    "sample": "node tools/make_sample_export.mjs"
+  }
+}

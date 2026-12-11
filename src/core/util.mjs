@@ -7,7 +7,8 @@ export const H = 1350;
 export const esc = (v) =>
   String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
-export const num = (n) => Number(n).toLocaleString('en-US');
+// Missing numbers (a field the export did not have) print as a dash instead of NaN.
+export const num = (n) => (n === null || n === undefined || n === '' || !Number.isFinite(Number(n)) ? '—' : Number(n).toLocaleString('en-US'));
 
 // 214380 -> "214k", 1840 -> "1.8k"
 export const k = (n) => {

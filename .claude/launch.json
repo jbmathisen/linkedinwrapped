@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "wrapped", "runtimeExecutable": "node", "runtimeArgs": ["server.mjs", "--no-open"], "port": 4321 }
+  ]
+}

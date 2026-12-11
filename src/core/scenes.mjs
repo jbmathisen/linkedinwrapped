@@ -14,27 +14,27 @@ const has = (v) => v !== undefined && v !== null && !(Array.isArray(v) && !v.len
 
 const SCENES = {
   cover: (s) => ({ year: s.year, name: s.person?.name, title: s.arc?.title }),
-  reach: (s) => has(s.stats?.impressions) && {
+  reach: (s) => has(s.stats?.impressions) && has(s.stats?.membersReached) && {
     impressions: s.stats.impressions, membersReached: s.stats.membersReached, followersGained: s.stats.followersGained,
     weekly: s.weeklyImpressions,
     fallback: { value: k(s.stats.impressions), label: 'impressions', sub: `${num(s.stats.membersReached ?? 0)} members reached` },
   },
   posts: (s) => has(s.stats?.posts) && {
-    posts: s.stats.posts, prev: s.stats.postsPrevYear, weekly: s.weekly, weekday: s.stats.busiestWeekday,
-    hour: s.stats.busiestHour, streak: s.stats.longestStreakWeeks,
+    posts: s.stats.posts, prev: s.stats.postsPrevYear ?? 0, weekly: s.weekly, weekday: s.stats.busiestWeekday,
+    hour: s.stats.busiestHour ?? '—', streak: s.stats.longestStreakWeeks ?? 0,
     fallback: { value: s.stats.posts, label: 'posts', sub: `up from ${s.stats.postsPrevYear}` },
   },
-  rhythm: (s, d) => has(d.hourWeek) && {
+  rhythm: (s, d) => has(d.hourWeek) && has(s.stats?.busiestHour) && {
     hourWeek: d.hourWeek, weekday: s.stats.busiestWeekday, hour: s.stats.busiestHour,
     fallback: { value: s.stats.busiestHour, label: `on ${s.stats.busiestWeekday}s`, sub: 'your favorite time to post' },
   },
-  topPost: (s) => has(s.topPost?.hook) && {
+  topPost: (s) => has(s.topPost?.hook) && has(s.topPost?.impressions) && {
     ...s.topPost,
     fallback: { value: k(s.topPost.impressions), label: 'views on your top post', sub: s.topPost.hook },
   },
   network: (s) => has(s.stats?.newConnections) && {
     added: s.stats.newConnections, total: s.stats.totalConnections, sectors: s.networkTopCompanies ?? [],
-    topSkill: s.stats.topSkill, endorsements: s.stats.topSkillEndorsements,
+    topSkill: s.stats.topSkill ?? 'your work', endorsements: s.stats.topSkillEndorsements ?? 0,
     fallback: { value: '+' + s.stats.newConnections, label: 'new connections', sub: `${num(s.stats.totalConnections)} in total` },
   },
   builder: (s) => (has(s.career) || has(s.extra)) && {
