@@ -1,0 +1,374 @@
+{
+  "_about": "Every background or texture used by a theme. Images are AI-generated (no people's real data). Keep the prompt so the asset can be regenerated or extended in the same style.",
+  "defaults": {
+    "model": "krea-3",
+    "aspect": "4:5",
+    "resolution": "2K",
+    "source": "ElevenLabs image generation"
+  },
+  "assets": [
+    {
+      "id": "swiss.warm",
+      "file": "swiss_grad_warm.jpg",
+      "kind": "gradient",
+      "themes": [
+        "swiss-spray"
+      ],
+      "palette": [
+        "#E3261B",
+        "#FF6A3D",
+        "#F7C6D0"
+      ],
+      "prompt": "Pure abstract color field for a modernist poster background: a smooth airbrushed gradient flowing from deep vermilion #E3261B in the lower left through hot coral #FF6A3D to pale blush pink #F7C6D0 in the upper right, one soft luminous bloom of light near the top, heavy fine film grain and speckled spray-paint noise across the whole surface, flat and even, empty composition, Swiss modernist print aesthetic, calm and premium."
+    },
+    {
+      "id": "swiss.cool",
+      "file": "swiss_grad_cool.jpg",
+      "kind": "gradient",
+      "themes": [
+        "swiss-spray"
+      ],
+      "palette": [
+        "#1D3FD8",
+        "#6B4CFF",
+        "#E9E4FF"
+      ],
+      "prompt": "Pure abstract color field for a modernist poster background: a smooth airbrushed gradient flowing from deep cobalt blue #1D3FD8 at the bottom through electric violet #6B4CFF to icy lilac white #E9E4FF at the top, a soft glowing horizon band across the middle, heavy fine film grain and speckled spray-paint noise across the whole surface, flat and even, empty composition, Swiss modernist print aesthetic, calm and premium."
+    },
+    {
+      "id": "paper.cotton",
+      "file": "poetry_paper.jpg",
+      "kind": "texture",
+      "themes": [
+        "data-poetry"
+      ],
+      "palette": [
+        "#F3EDE1"
+      ],
+      "note": "Came out pink; themes use it in luminosity blend over their own base color.",
+      "prompt": "Flat top-down scan of a single blank sheet of warm cream uncoated cotton paper #F3EDE1 filling the entire frame, visible soft fibers, faint scattered speckles, a whisper of age toning near the edges, even soft north-window daylight, archival letterpress stock, quiet and intimate."
+    },
+    {
+      "id": "riso.desk",
+      "file": "riso_still_life.jpg",
+      "kind": "illustration",
+      "themes": [
+        "riso-block"
+      ],
+      "palette": [
+        "#FF48B0",
+        "#141414",
+        "#F6D6E4"
+      ],
+      "prompt": "Risograph print illustration of a work-desk still life built from flat geometric shapes: an open laptop, a coffee cup, a potted plant, a stack of notebooks and a desk lamp, printed in two spot inks, fluorescent pink #FF48B0 and black, on pale pink paper, patterned fills of wavy lines, polka dots and checks, visible ink grain and slight color misregistration, bold Memphis-inspired composition filling the lower two thirds, plain paper across the top third, playful."
+    },
+    {
+      "id": "spray.ember.a",
+      "file": "spray_ember_a.jpg",
+      "kind": "aura",
+      "themes": [
+        "spray"
+      ],
+      "palette": [
+        "#1C0D0B",
+        "#FF6B2C",
+        "#FF9478",
+        "#FFD2B8"
+      ],
+      "layout": "single aura upper right, empty lower left",
+      "prompt": "Grainy blur poster background: on a deep oxblood-brown ground #1C0D0B, one large luminous blurred aura of tangerine #FF6B2C melting into soft coral #FF9478 with a pale peach #FFD2B8 core, positioned upper right and spilling off the edge, fine spray-paint grain dispersing outward from the glow, airbrushed halo with soft feathered edges, wide dark empty area in the lower left, analog print texture, warm and confident."
+    },
+    {
+      "id": "spray.ember.b",
+      "file": "spray_ember_b.jpg",
+      "kind": "aura",
+      "themes": [
+        "spray"
+      ],
+      "palette": [
+        "#1C0D0B",
+        "#E8501E",
+        "#FF7F7F",
+        "#FFB38A"
+      ],
+      "layout": "two auras low, empty top half",
+      "prompt": "Grainy blur poster background: on a deep oxblood-brown ground #1C0D0B, two overlapping blurred light auras in the lower half, burnt orange #E8501E on the left and warm coral pink #FF7F7F on the right, merging into a soft apricot #FFB38A seam, fine spray-paint grain dispersing outward, airbrushed glow, wide dark empty area across the top half, analog print texture, warm and calm."
+    },
+    {
+      "id": "spray.lagoon.a",
+      "file": "spray_lagoon_a.jpg",
+      "kind": "aura",
+      "themes": [
+        "spray"
+      ],
+      "palette": [
+        "#06181C",
+        "#2EE6C5",
+        "#39C8FF",
+        "#D9FFF4"
+      ],
+      "layout": "single aura upper right, empty lower left",
+      "prompt": "Grainy blur poster background: on a deep teal-black ground #06181C, one large luminous blurred aura of aqua #2EE6C5 melting into sky cyan #39C8FF with a pale mint #D9FFF4 core, positioned upper right and spilling off the edge, fine spray-paint grain dispersing outward from the glow, airbrushed halo with soft feathered edges, wide dark empty area in the lower left, analog print texture, cool and fresh."
+    },
+    {
+      "id": "spray.lagoon.b",
+      "file": "spray_lagoon_b.jpg",
+      "kind": "aura",
+      "themes": [
+        "spray"
+      ],
+      "palette": [
+        "#06181C",
+        "#7C8CFF",
+        "#2EE6C5",
+        "#8FE3FF"
+      ],
+      "layout": "two auras low, empty top half",
+      "prompt": "Grainy blur poster background: on a deep teal-black ground #06181C, two overlapping blurred light auras in the lower half, periwinkle blue #7C8CFF on the left and aqua #2EE6C5 on the right, merging into a soft cyan #8FE3FF seam, fine spray-paint grain dispersing outward, airbrushed glow, wide dark empty area across the top half, analog print texture, cool and calm."
+    },
+    {
+      "id": "spray.uv.a",
+      "file": "spray_uv_a.jpg",
+      "kind": "aura",
+      "themes": [
+        "spray"
+      ],
+      "palette": [
+        "#0C0B26",
+        "#6E7BFF",
+        "#C3A1FF",
+        "#FF9ACB"
+      ],
+      "layout": "single aura upper right, empty lower left",
+      "prompt": "Grainy blur poster background: on a deep midnight indigo ground #0C0B26, one large luminous blurred aura of periwinkle #6E7BFF melting into soft lilac #C3A1FF with a blush pink #FF9ACB core, positioned upper right and spilling off the edge, fine spray-paint grain dispersing outward from the glow, airbrushed halo with soft feathered edges, wide dark empty area in the lower left, analog print texture, dreamy and nocturnal."
+    },
+    {
+      "id": "spray.uv.b",
+      "file": "spray_uv_b.jpg",
+      "kind": "aura",
+      "themes": [
+        "spray"
+      ],
+      "palette": [
+        "#0C0B26",
+        "#B38CFF",
+        "#FF8FC0",
+        "#E3D4FF"
+      ],
+      "layout": "two auras low, empty top half",
+      "prompt": "Grainy blur poster background: on a deep midnight indigo ground #0C0B26, two overlapping blurred light auras in the lower half, lilac #B38CFF on the left and blush pink #FF8FC0 on the right, merging into a pale lavender #E3D4FF seam, fine spray-paint grain dispersing outward, airbrushed glow, wide dark empty area across the top half, analog print texture, dreamy and calm."
+    },
+    {
+      "id": "spray.citrus.a",
+      "file": "spray_citrus_a.jpg",
+      "kind": "aura",
+      "themes": [
+        "spray"
+      ],
+      "palette": [
+        "#0D1F16",
+        "#C6F25A",
+        "#FFE45C",
+        "#FFF8D6"
+      ],
+      "layout": "single aura upper right, empty lower left",
+      "prompt": "Grainy blur poster background: on a deep forest green ground #0D1F16, one large luminous blurred aura of lime #C6F25A melting into lemon yellow #FFE45C with a pale cream #FFF8D6 core, positioned upper right and spilling off the edge, fine spray-paint grain dispersing outward from the glow, airbrushed halo with soft feathered edges, wide dark empty area in the lower left, analog print texture, fresh and bright."
+    },
+    {
+      "id": "spray.citrus.b",
+      "file": "spray_citrus_b.jpg",
+      "kind": "aura",
+      "themes": [
+        "spray"
+      ],
+      "palette": [
+        "#0D1F16",
+        "#7FF0B0",
+        "#C6F25A",
+        "#F4F7A8"
+      ],
+      "layout": "two auras low, empty top half",
+      "prompt": "Grainy blur poster background: on a deep forest green ground #0D1F16, two overlapping blurred light auras in the lower half, spring mint #7FF0B0 on the left and lime #C6F25A on the right, merging into a soft pale yellow #F4F7A8 seam, fine spray-paint grain dispersing outward, airbrushed glow, wide dark empty area across the top half, analog print texture, fresh and calm."
+    },
+    {
+      "id": "thermal.crowd",
+      "file": "thermal_crowd.jpg",
+      "kind": "thermal-gray",
+      "themes": [
+        "heatmap"
+      ],
+      "prompt": "Thermal infrared camera image in white-hot grayscale mode: a dense crowd of many people seen from slightly above at an evening event, dozens of heads and shoulders glowing bright white with body heat, overlapping warm silhouettes fading into mid grays, cold dark ground between them in deep black, smooth heat gradients with soft blooming, visible sensor noise, crowd filling the lower three quarters of the frame, dark empty top, documentary and atmospheric.",
+      "note": "White-hot grayscale. The heatmap theme recolors it with an SVG gradient map, so one image serves every palette."
+    },
+    {
+      "id": "thermal.crowd.sorted",
+      "file": "thermal_crowd_sorted.jpg",
+      "kind": "thermal-gray",
+      "themes": [
+        "heatmap"
+      ],
+      "derivedFrom": "thermal.crowd",
+      "note": "Pixel-sorted per column with tools/derive_thermal.py."
+    },
+    {
+      "id": "dither.herakles",
+      "file": "dither_01_herakles.png",
+      "master": "dither_src_01_herakles.jpg",
+      "kind": "dither-1bit",
+      "themes": [
+        "dither"
+      ],
+      "reference": {
+        "archive": "The Metropolitan Museum of Art Open Access (CC0)",
+        "objectID": "250678",
+        "title": "Marble head of Herakles",
+        "url": "https://www.metmuseum.org/art/collection/search/250678"
+      },
+      "note": "krea-3 reinterpretation guided by the public-domain reference, then 1-bit Atkinson dithered with tools/dither.py"
+    },
+    {
+      "id": "dither.herakles-sliced",
+      "file": "dither_02_herakles_sliced.png",
+      "master": "dither_src_02_herakles_sliced.jpg",
+      "kind": "dither-1bit",
+      "themes": [
+        "dither"
+      ],
+      "reference": {
+        "archive": "The Metropolitan Museum of Art Open Access (CC0)",
+        "objectID": "250678",
+        "title": "Marble head of Herakles",
+        "url": "https://www.metmuseum.org/art/collection/search/250678"
+      },
+      "note": "krea-3 reinterpretation guided by the public-domain reference, then 1-bit Atkinson dithered with tools/dither.py"
+    },
+    {
+      "id": "dither.kouros-void",
+      "file": "dither_03_kouros_void.png",
+      "master": "dither_src_03_kouros_void.jpg",
+      "kind": "dither-1bit",
+      "themes": [
+        "dither"
+      ],
+      "reference": {
+        "archive": "The Metropolitan Museum of Art Open Access (CC0)",
+        "objectID": "253370",
+        "title": "Marble statue of a kouros",
+        "url": "https://www.metmuseum.org/art/collection/search/253370"
+      },
+      "note": "krea-3 reinterpretation guided by the public-domain reference, then 1-bit Atkinson dithered with tools/dither.py"
+    },
+    {
+      "id": "dither.kouros-profile",
+      "file": "dither_04_kouros_profile.png",
+      "master": "dither_src_04_kouros_profile.jpg",
+      "kind": "dither-1bit",
+      "themes": [
+        "dither"
+      ],
+      "reference": {
+        "archive": "The Metropolitan Museum of Art Open Access (CC0)",
+        "objectID": "253370",
+        "title": "Marble statue of a kouros",
+        "url": "https://www.metmuseum.org/art/collection/search/253370"
+      },
+      "note": "krea-3 reinterpretation guided by the public-domain reference, then 1-bit Atkinson dithered with tools/dither.py. Replaces an earlier full-figure torso crop that read badly on LinkedIn."
+    },
+    {
+      "id": "dither.polyhedron",
+      "file": "dither_05_polyhedron.png",
+      "master": "dither_src_05_polyhedron.jpg",
+      "kind": "dither-1bit",
+      "themes": [
+        "dither"
+      ],
+      "reference": {
+        "archive": "The Metropolitan Museum of Art Open Access (CC0)",
+        "objectID": "336228",
+        "title": "Albrecht Durer, Melencolia I",
+        "url": "https://www.metmuseum.org/art/collection/search/336228"
+      },
+      "note": "krea-3 reinterpretation guided by the public-domain reference, then 1-bit Atkinson dithered with tools/dither.py"
+    },
+    {
+      "id": "dither.workshop",
+      "file": "dither_06_workshop.png",
+      "master": "dither_src_06_workshop.jpg",
+      "kind": "dither-1bit",
+      "themes": [
+        "dither"
+      ],
+      "reference": {
+        "archive": "The Metropolitan Museum of Art Open Access (CC0)",
+        "objectID": "336228",
+        "title": "Albrecht Durer, Melencolia I",
+        "url": "https://www.metmuseum.org/art/collection/search/336228"
+      },
+      "note": "krea-3 reinterpretation guided by the public-domain reference, then 1-bit Atkinson dithered with tools/dither.py"
+    },
+    {
+      "id": "dither.celestial",
+      "file": "dither_07_celestial.png",
+      "master": "dither_src_07_celestial.jpg",
+      "kind": "dither-1bit",
+      "themes": [
+        "dither"
+      ],
+      "reference": {
+        "archive": "The Metropolitan Museum of Art Open Access (CC0)",
+        "objectID": "207816",
+        "title": "Willem Jansz Blaeu, Celestial globe",
+        "url": "https://www.metmuseum.org/art/collection/search/207816"
+      },
+      "note": "krea-3 reinterpretation guided by the public-domain reference, then 1-bit Atkinson dithered with tools/dither.py"
+    },
+    {
+      "id": "dither.horse",
+      "file": "dither_08_horse.png",
+      "master": "dither_src_08_horse.jpg",
+      "kind": "dither-1bit",
+      "themes": [
+        "dither"
+      ],
+      "reference": {
+        "archive": "The Metropolitan Museum of Art Open Access (CC0)",
+        "objectID": "359031",
+        "title": "George Stubbs, The Anatomy of the Horse",
+        "url": "https://www.metmuseum.org/art/collection/search/359031"
+      },
+      "note": "krea-3 reinterpretation guided by the public-domain reference, then 1-bit Atkinson dithered with tools/dither.py"
+    },
+    {
+      "id": "dither.capital",
+      "file": "dither_09_capital.png",
+      "master": "dither_src_09_capital.jpg",
+      "kind": "dither-1bit",
+      "themes": [
+        "dither"
+      ],
+      "reference": {
+        "archive": "The Metropolitan Museum of Art Open Access (CC0)",
+        "objectID": "345489",
+        "title": "Corinthian capital, Speculum Romanae Magnificentiae",
+        "url": "https://www.metmuseum.org/art/collection/search/345489"
+      },
+      "note": "krea-3 reinterpretation guided by the public-domain reference, then 1-bit Atkinson dithered with tools/dither.py"
+    },
+    {
+      "id": "dither.audience",
+      "file": "dither_10_audience.png",
+      "master": "dither_src_10_audience.jpg",
+      "kind": "dither-1bit",
+      "themes": [
+        "dither"
+      ],
+      "reference": {
+        "archive": "The Metropolitan Museum of Art Open Access (CC0)",
+        "objectID": "250678, 253370",
+        "title": "Marble head of Herakles + kouros",
+        "url": "https://www.metmuseum.org/art/collection/search/250678"
+      },
+      "note": "krea-3 reinterpretation guided by the public-domain reference, then 1-bit Atkinson dithered with tools/dither.py"
+    }
+  ]
+}

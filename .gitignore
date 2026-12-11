@@ -1,0 +1,24 @@
+# ---- PRIVATE DATA: never commit a LinkedIn export or anything derived from it ----
+data/
+*.zip
+*.csv
+*.xlsx
+*.xls
+conversations.json
+stats.json
+story.json
+!examples/**
+
+# Build output (renders may contain personal data)
+output/
+
+# Env and secrets
+.env
+.env.*
+*.pem
+*.key
+
+# OS / tooling
+node_modules/
+.DS_Store
+Thumbs.db
