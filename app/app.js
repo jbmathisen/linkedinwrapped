@@ -103,6 +103,7 @@ const drop = $('#drop');
 ['dragleave', 'drop'].forEach((ev) => drop.addEventListener(ev, () => drop.classList.remove('over')));
 drop.addEventListener('drop', (e) => { e.preventDefault(); addFiles(e.dataTransfer.files); });
 $('#useSample').addEventListener('click', async () => {
+  $('#handover').hidden = true;
   const r = await api('/api/sample', {});
   files.clear(); r.files.forEach((f) => files.add(`sample / ${f}`)); showFiles();
 });
@@ -341,5 +342,12 @@ $$('[data-copy]').forEach((b) => b.addEventListener('click', async () => {
     if (demo >= 3) await analyze();
     if (demo >= 4) { const o = await api('/api/story/options'); if (o.options) showOptions(o); }
   }
-  go(demo || 1);
+  // Started with --data (usually by a coding agent): the files are on the server already, so open step 02 on them.
+  const handed = S.meta.handedOver;
+  if (!demo && handed?.length) {
+    handed.forEach((f) => files.add(f)); showFiles();
+    $('#handover').hidden = false;
+    $('#handoverText').textContent = `${handed.length} file${handed.length > 1 ? 's' : ''} from your LinkedIn export were handed to this app on your computer. Nothing has been sent anywhere. Add anything LinkedIn doesn’t know below, or drop more files (like the Creator Analytics .xlsx), then press “Read my year”.`;
+  }
+  go(demo || (handed?.length || location.hash === '#data' ? 2 : 1));
 })();

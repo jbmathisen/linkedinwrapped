@@ -243,3 +243,8 @@ details[open] > summary { margin-bottom: 8px; }
 
 #goals .chip { text-transform: none; }
 .panel > p { max-width: 52ch; }
+
+/* Shown when a coding agent started the app with --data */
+.handover { margin: -12px 0 32px; padding: 16px 20px; border-left: 6px solid var(--accent); background: var(--tint); }
+.handover h2 { margin: 0 0 4px; font-size: 18px; font-weight: 800; }
+.handover p { margin: 0; max-width: 60ch; color: var(--ink-2); }

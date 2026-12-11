@@ -10,11 +10,15 @@ Turn **your own LinkedIn data export** into a Wrapped-style carousel: a 1080×13
 
 ## Start
 
-The easiest way is to ask your coding agent (Claude Code, Codex, Cursor, …):
+The easiest way is to ask your coding agent (Claude Code, Codex, Cursor, …). Either:
 
-> I want to make my LinkedIn Wrapped. Clone github.com/jbmathisen/linkedinwrapped and open it.
+> Look at github.com/jbmathisen/linkedinwrapped. Here is my LinkedIn data: `C:\Users\me\Downloads\linkedin-export`. Make something nice.
 
-The agent follows [AGENTS.md](AGENTS.md): it starts the app, opens it in your browser, and can write your story without any API key.
+or, to change it into your own thing:
+
+> Look at github.com/jbmathisen/linkedinwrapped. I want to build my own version of it.
+
+The agent follows [AGENTS.md](AGENTS.md): it sets the app up, hands your export to it without opening the files itself, and opens the onboarding page in your browser with your data already loaded. It can also write your story, with no API key.
 
 Or do it yourself:
 
@@ -24,7 +28,7 @@ cd linkedinwrapped
 npm start
 ```
 
-`npm start` opens **http://localhost:4321**. To look around first, use **Try the sample data** in step 02, or open http://localhost:4321/#demo-5.
+`npm start` opens **http://localhost:4321**. To load your export straight away, run `npm start -- --data path/to/your/export` (a folder, the zip, or the files). To look around first, use **Try the sample data** in step 02, or open http://localhost:4321/#demo-5.
 
 ## How it works
 

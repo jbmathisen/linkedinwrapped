@@ -1,11 +1,13 @@
 // LinkedIn Wrapped: the local onboarding app.   npm start   (or: node server.mjs --port 4321 --no-open)
+//   --data <path>   hand over an export (a folder, a .zip or a .csv/.xlsx file; repeat for more). The app
+//                   reads it here; whoever starts the server never has to open the files.
 //
 // Runs on 127.0.0.1 only. Your export is parsed in this process and kept in memory and in data/
 // (git-ignored). The only thing that ever leaves your machine is the brief you approve in step 3,
 // and only to the LLM you pick. API keys are used per request and never written to disk.
 import { createServer } from 'node:http';
 import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, statSync } from 'node:fs';
-import { join, extname, normalize, sep } from 'node:path';
+import { join, extname, normalize, sep, resolve, relative, basename } from 'node:path';
 import { spawn } from 'node:child_process';
 import { root, themeIds, loadTheme, buildDeck, htmlToPdf, findBrowser } from './src/core/deck.mjs';
 import { parseExport, buildBrief } from './src/parse/linkedin.mjs';
@@ -22,6 +24,21 @@ const sample = () => JSON.parse(readFileSync(join(root, 'examples/dummy-story.js
 const saveJson = (name, v) => writeFileSync(join(DATA, name), JSON.stringify(v, null, 2));
 const loadJson = (name) => { try { return JSON.parse(readFileSync(join(DATA, name), 'utf8')); } catch { return null; } };
 state.story = loadJson('story.json');
+
+// Export files handed over on the command line. Only .zip, .csv and .xlsx are read, the same as the upload step.
+const EXPORT = /\.(zip|csv|xlsx)$/i;
+function loadDataPaths(paths) {
+  const walk = (d) => readdirSync(d).flatMap((f) => { const p = join(d, f); return statSync(p).isDirectory() ? walk(p) : [p]; });
+  for (const given of paths) {
+    const p = resolve(given);
+    if (!existsSync(p)) { console.warn(`  Could not find ${given}`); continue; }
+    const list = statSync(p).isDirectory() ? walk(p).map((f) => [f, relative(p, f)]) : [[p, basename(p)]];
+    for (const [file, name] of list) if (EXPORT.test(file)) state.files[name] = readFileSync(file);
+  }
+  state.handedOver = Object.keys(state.files).length;
+}
+const dataArgs = argv.flatMap((a, i) => (a === '--data' && argv[i + 1] ? [argv[i + 1]] : []));
+if (dataArgs.length) loadDataPaths(dataArgs);
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
   '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.pdf': 'application/pdf', '.md': 'text/markdown; charset=utf-8' };
@@ -67,7 +84,7 @@ const routes = {
       thumbs: Object.fromEntries(Object.keys(t.variants ?? { default: {} }).map((v) => [v, existsSync(join(root, 'app/thumbs', `${id}--${v}.jpg`)) ? `/app/thumbs/${id}--${v}.jpg` : null])) };
   })),
   'GET /api/meta': async () => ({ archetypes: ARCHETYPES.map(({ supports, ...a }) => a), tones: Object.keys(TONES), goals: Object.fromEntries(Object.entries(GOALS).map(([k, g]) => [k, g.label])), providers: Object.fromEntries(Object.entries(PROVIDERS).map(([k, p]) => [k, { label: p.label, baseUrl: p.baseUrl, model: p.model, hasEnvKey: !!process.env[p.keyEnv] }])),
-    browser: !!findBrowser(), hasStory: !!state.story, files: Object.keys(state.files).length }),
+    browser: !!findBrowser(), hasStory: !!state.story, files: Object.keys(state.files).length, handedOver: state.handedOver ? Object.keys(state.files).sort() : null }),
 
   'POST /api/files': async (req) => {
     const name = decodeURIComponent(req.headers['x-name'] ?? 'upload');
@@ -75,12 +92,12 @@ const routes = {
     return { files: Object.keys(state.files) };
   },
   'POST /api/sample': async () => {
-    state.files = {};
+    state.files = {}; state.handedOver = 0;
     const dir = join(root, 'examples/sample-export');
     for (const f of readdirSync(dir).filter((f) => /\.(csv|xlsx)$/i.test(f))) state.files[f] = readFileSync(join(dir, f));
     return { files: Object.keys(state.files) };
   },
-  'POST /api/reset': async () => { state.files = {}; state.facts = state.brief = state.options = null; return { ok: true }; },
+  'POST /api/reset': async () => { state.files = {}; state.handedOver = 0; state.facts = state.brief = state.options = null; return { ok: true }; },
 
   'POST /api/analyze': async (req) => {
     const o = await json(req);
@@ -173,8 +190,11 @@ const server = createServer(async (req, res) => {
 });
 
 server.listen(PORT, '127.0.0.1', () => {
-  const link = `http://localhost:${PORT}`;
-  console.log(`\n  LinkedIn Wrapped is running at ${link}\n  Your data stays on this machine. Press Ctrl+C to stop.\n`);
+  const n = Object.keys(state.files).length;
+  const link = `http://localhost:${PORT}` + (n ? '/#data' : '');
+  console.log(`\n  LinkedIn Wrapped is running at ${link}\n` +
+    (n ? `  Your export is loaded (${n} file${n > 1 ? 's' : ''}). Open the link and check step 02.\n` : dataArgs.length ? '  No .zip, .csv or .xlsx found at the --data path. Add your export in step 02 instead.\n' : '') +
+    `  Your data stays on this machine. Press Ctrl+C to stop.\n`);
   if (!argv.includes('--no-open') && !process.env.CI) {
     const [cmd, args] = process.platform === 'win32' ? ['cmd', ['/c', 'start', '', link]] : process.platform === 'darwin' ? ['open', [link]] : ['xdg-open', [link]];
     spawn(cmd, args, { stdio: 'ignore', detached: true }).on('error', () => {}).unref();

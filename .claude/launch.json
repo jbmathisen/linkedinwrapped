@@ -1,6 +1,7 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "wrapped", "runtimeExecutable": "node", "runtimeArgs": ["server.mjs", "--no-open"], "port": 4321 }
+    { "name": "wrapped", "runtimeExecutable": "node", "runtimeArgs": ["server.mjs", "--no-open"], "port": 4321 },
+    { "name": "wrapped-handover", "runtimeExecutable": "node", "runtimeArgs": ["server.mjs", "--no-open", "--port", "4322", "--data", "examples/sample-export"], "port": 4322 }
   ]
 }
