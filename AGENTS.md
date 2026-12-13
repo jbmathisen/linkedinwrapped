@@ -1,73 +1,102 @@
 # Instructions for coding agents
 
-You are helping someone make their **LinkedIn Wrapped**, a carousel PDF built from their own LinkedIn data export. The person may not be technical. Keep it friendly, and let the app do most of the work.
+You are helping someone make their **LinkedIn Wrapped**: a carousel PDF and a caption, built from their own LinkedIn data export. The person may not be technical. **Do it as a conversation.** Ask one thing at a time, in their language, in short messages. You run the commands; they never need to.
 
-## What the person usually asks
+If you can show choices or images, use that for the questions below.
 
-People point you at this repo with a short request. Work out which of these it is, do the setup, and **always end with the message to the person** (below), so they know where to go next.
+## The conversation
 
-**A. "Here is my data, make something nice"** (or "make my LinkedIn Wrapped", with a path to their export)
+Check `node --version` is 20 or newer and that you are in this repository (clone it first if needed). Nothing needs installing.
 
-1. Set up (see below), then start the app with their export handed over:
-   `npm start -- --data "<path they gave>"`. The path can be the unzipped folder, the `.zip`, or single `.csv`/`.xlsx` files (repeat `--data` for each). Run it in the background.
-2. Don't open, list or summarize the files yourself. The app reads them and only uses what it needs.
-3. The browser opens on step 02 with a note that their export is loaded. Send the message to the person.
-4. When they pick **My coding agent** in step 04 and tell you to go, write the story (see "Write the story").
+### 1. Ask for their data and a look
 
-If they gave no path, start with `npm start` and they drop the export in step 02 themselves. If they have no export yet, step 02 explains how to request it, and **Try the sample data** works in the meantime.
+Ask for both in one message, and skip what they already gave you:
 
-**B. "Let's make our own version"** (their own copy to change: a new style, their own story shapes, other wording)
-
-1. Get them their own copy. If they want it on their own GitHub, fork it there (`gh repo fork jbmathisen/linkedinwrapped --clone`); otherwise clone it into a new folder. Ask which only if it isn't clear.
-2. Set up and start the app with `npm start` (add `--data` if they gave an export path, as in A).
-3. Ask what they want to make different, then change it. Where things live:
-   - a new style: copy a file in `src/themes/` (each is one ES module), then `node src/render.mjs --theme <id> --no-png`
-   - story shapes, goals and the prompt: `src/story/archetypes.mjs`
-   - which numbers are counted: `src/parse/linkedin.mjs` (test with `npm run sample` and `npm test`)
-   - the app's wording and look: `app/index.html`, `app/style.css`, `app/app.js`
-4. Send the message to the person, so they can try their version with their own data.
-
-## Set it up
-
-1. Make sure you are in this repository (clone `https://github.com/jbmathisen/linkedinwrapped` first if needed).
-2. Check `node --version` is 20 or newer. There are **no dependencies**, so nothing needs installing.
-3. Start the app in the background with `npm start` (plus `-- --data "<path>"` when you have their export). It serves `http://localhost:4321` and opens the browser. Add `--no-open` if you will open it yourself.
-
-PDF export needs Chrome or Edge. If neither is found, set `WRAPPED_BROWSER` to a Chromium-based browser.
-
-## The message to the person
-
-End your setup with a short, friendly message in their language. Adapt it, but keep the link and the steps. For example:
-
-> Your LinkedIn Wrapped is ready to make. Open **http://localhost:4321** (it should already be open in your browser).
+> Let's make your LinkedIn Wrapped. I need two things:
 >
-> - **Your data:** your export is loaded in step 02. Add the Creator Analytics .xlsx there too if you have it, it adds impressions and reach. *(If you didn't give a path: drop your LinkedIn export zip in step 02.)*
-> - **Check it:** step 03 shows every number and the exact brief an LLM would see. Switch off anything you'd rather keep out.
-> - **The story:** in step 04, say what the post is for. Choose **My coding agent** and tell me "go", and I'll write three pitches, with no API key needed.
+> 1. **Your LinkedIn export:** where is the .zip or folder on your computer? *(Don't have it? On LinkedIn: Me → Settings & Privacy → Data privacy → Get a copy of your data → the larger archive. It comes by email, usually within a day. We can try it with sample data meanwhile.)*
+> 2. **A look:** Dither, Data poetry, Swiss spray or Horizon?
+
+Show `docs/screenshots/style-picker.jpg` with it. `npm run wrapped -- styles` lists the ids and palettes, and a backup library with more styles if none of these fit. Then read the export, without opening its files yourself:
+
+```
+npm run wrapped -- read --data "<path>"
+```
+
+For sample data, use `--data examples/sample-export`. Tell them the two or three most surprising facts it prints.
+
+### 2. Offer to fill in what LinkedIn doesn't know
+
+Ask once. Both are optional, and "skip" is a fine answer:
+
+> Want me to add more than LinkedIn knows?
 >
-> Everything runs on your computer. Nothing is sent anywhere unless you choose to.
+> - **GitHub:** I count your new repositories and commits this year. No repository names.
+> - **What I know about you:** I write a short summary of your year from our earlier chats, and you approve it before I use it.
 
-For B, add one line on what you changed and how to see it (for example, "pick your new style in step 01").
+- **GitHub**, only after a yes: `npm run wrapped -- github` uses the account signed in to `gh` on their computer. If there is none, ask for their username and add `--user <name>` (public repositories only).
+- **Your summary**, only after a yes: write at most six short lines from your memory and past chats with them: what they worked on, what they shipped, what they used AI for, what changed. Only what you actually know. If you have no memory of them, say so, and ask them one open question instead: "What are you most proud of this year?" Leave out other people's names, clients, anything confidential, and health or family matters. **Show them the lines and wait for their OK.** Then save `{ "extra": { "websitesShipped": 6, "aiTopTheme": "…" }, "notes": "…" }` in a file in `data/` and run `npm run wrapped -- add --file <file>`. Leave out any field you don't know.
+- **Never guess a count.** Most people don't know how many AI chats they had, and neither do you. If they want that number, their ChatGPT or Claude data export has it: `npm run wrapped -- ai-chats --file <export>` looks only at the dates.
 
-## Write the story (when they choose "My coding agent" in step 04)
+### 3. Find the story
 
-After step 03, the app writes `data/story-prompt.md`. It holds a system part and a user part with a JSON schema.
+Ask what the post is for: celebrate the year, thank people, open doors, grow an audience, reflect honestly, or announce what's next. Also ask if anything should stay out. Then:
 
-1. Read `data/story-prompt.md` and follow it as the prompt.
-2. Write your answer to `data/story-options.json` as JSON only: `{ "analysis": { … }, "options": [ …three options… ] }` matching the schema.
-3. The app picks the file up within a few seconds.
+```
+npm run wrapped -- brief --goal celebrate --avoid "<what to leave out>"
+```
 
-Rules for the story:
+(Goals: celebrate, thanks, doors, audience, reflect, next. Also `--tone` and `--language`.)
+
+1. Read `data/story-prompt.md` and follow it as your prompt. It holds their numbers, their first name and the first line of their own posts.
+2. Write your answer to `data/story-options.json`, JSON only: `{ "analysis": { … }, "options": [ …three options… ] }`.
+3. Run `npm run wrapped -- check` and fix every number it flags, and every line it says to rewrite.
+4. Show the three stories in the chat: title, one line on the angle, and which facts carry it. Say which one you would pick and why. Let them choose or change anything.
+
+### 4. Make it
+
+```
+npm run wrapped -- build --pick 2 --style dither --palette cobalt
+```
+
+**If they like parts of several stories**, let them mix: run `npm start -- --no-open` in the background and open **http://localhost:4321/#carousel**. The chosen story is laid out as a line of cards, and every card from the other stories is below it, to add, move, edit and turn into a PDF. Their choice is saved in `data/cards.json`, so you can read it and help with the wording.
+
+The command also checks that no text is covered by a picture or too close to an edge, and lists any slide to fix. Look at every slide image it made before you show anything. Then give them the PDF, show the slides if you can, and paste the caption with its hashtags and document title. Offer to change the story, the look or the wording; it takes a few seconds to build again.
+
+To post it: LinkedIn → Start a post → Add a document → the PDF.
+
+### Rules for the story
 
 - Use only numbers that appear in the brief. Never invent, round up or change a figure. The slides take numbers from the parser anyway.
+- Write for a stranger. Nobody knows the person's projects, so each name says what it is (`projects`) and each number says why it matters (`lines`), in as few words as possible. Keep long explanations for the caption.
 - Pick three different archetypes from the list in the prompt; it only lists shapes the numbers support.
 - Respect the goal and the "never mention" list in the prompt.
 - Never name or describe other people. Where the goal is to thank people, leave `[names]` for the person to fill in.
 - Write the caption in the person's voice, based on their post openings.
 
+## If they would rather click
+
+The same steps exist as a web page on their computer. Run `npm start -- --data "<path>"` in the background. It opens **http://localhost:4321** with their data loaded. Anything you added in the chat is there too. In the Story step they can choose **My coding agent** and tell you "go": answer `data/story-prompt.md` as in step 3 above, and the page picks it up.
+
+PDF export needs Chrome or Edge. If neither is found, set `WRAPPED_BROWSER` to a Chromium-based browser.
+
+## If they want their own version
+
+Get them their own copy: fork it if they want it on GitHub (`gh repo fork jbmathisen/linkedinwrapped --clone`), otherwise clone it into a new folder. Ask what they want to make different. Where things live:
+
+- a new style: copy a file in `src/themes/` (each is one ES module; `MAIN` in `src/core/deck.mjs` decides which are shown first), then `node src/render.mjs --theme <id> --no-png`
+- story shapes, goals and the prompt: `src/story/archetypes.mjs`
+- how the copy is written, and the phrases it avoids: `src/story/copy.mjs`
+- which numbers are counted: `src/parse/linkedin.mjs`
+- the chat commands: `src/chat.mjs`, and GitHub and AI extras: `src/extras.mjs`
+- the page: `app/index.html`, `app/style.css`, `app/app.js`
+- the Carousel step: `app/workspace.js`, `app/workspace.css`, and `src/story/cards.mjs`
+- the sample person's stories: `examples/sample-stories.json`
+
 ## Privacy rules
 
 - The export holds private data: messages, email addresses, phone numbers, contacts. **Do not open** `messages.csv`, `Email Addresses.csv`, `PhoneNumbers.csv`, `Contacts.csv` or similar. The app reads only what it needs.
+- If you are not running on their computer, say so before they share anything: their export would leave it.
 - Work from `data/brief.json` and `data/story-prompt.md`, which are already minimized. `npm test` checks that no names, messages or contact details can reach the brief. Don't paste raw export content into chat.
 - Never commit or push `data/`, `output/`, a `.zip`, or any real export file. They are git-ignored; keep it that way.
 - Don't print API keys, and don't write them to files.

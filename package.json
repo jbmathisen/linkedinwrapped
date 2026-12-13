@@ -8,8 +8,9 @@
   "engines": { "node": ">=20" },
   "scripts": {
     "start": "node server.mjs",
+    "wrapped": "node src/chat.mjs",
     "render": "node src/render.mjs",
     "sample": "node tools/make_sample_export.mjs",
-    "test": "node --test tests/privacy.test.mjs tests/story.test.mjs"
+    "test": "node --test tests/privacy.test.mjs tests/story.test.mjs tests/color.test.mjs tests/chat.test.mjs tests/server.test.mjs tests/readable.test.mjs"
   }
 }

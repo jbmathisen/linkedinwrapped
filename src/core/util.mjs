@@ -17,6 +17,13 @@ export const k = (n) => {
   return String(n);
 };
 
+// Font size for a big number: the given size, or smaller when the number is too long for maxW pixels.
+// Widths are in em for the heavy display faces (digits about .66, commas and points about .32).
+export const fitSize = (text, size, maxW) => {
+  const em = [...String(text)].reduce((w, c) => w + (/[.,]/.test(c) ? 0.32 : 0.66), 0);
+  return Math.min(size, Math.floor(maxW / em));
+};
+
 export const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 
 // Deterministic random, so renders are identical between runs.
@@ -51,3 +58,23 @@ export const googleFonts = (families) =>
   `<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?${families
     .map((f) => 'family=' + f.replace(/ /g, '+'))
     .join('&')}&display=block" rel="stylesheet">`;
+
+// Largest size at which a title fits in `lines` lines. em(char) -> that character's width in em.
+export function fitLines(text, { lines = 3, max, min = 72, width, em }) {
+  const words = String(text ?? '').split(/\s+/).map((w) => [...w].reduce((s, c) => s + em(c), 0)), space = em(' ');
+  for (let size = max; size > min; size -= 2) {
+    let n = 1, x = 0;
+    for (const w of words) { if (x && x + space + w > width / size) { n++; x = w; } else x += (x ? space : 0) + w; }
+    if (n <= lines && Math.max(...words) <= width / size) return size;
+  }
+  return min;
+}
+
+// Painting a picture takes a moment, so the last few hundred are kept: the same request gives the same picture at once.
+const kept = new Map();
+export function once(key, make) {
+  const k = JSON.stringify(key), v = kept.get(k) ?? make();
+  kept.delete(k); kept.set(k, v);
+  if (kept.size > 200) kept.delete(kept.keys().next().value);
+  return v;
+}

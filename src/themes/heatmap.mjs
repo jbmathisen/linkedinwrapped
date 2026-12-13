@@ -59,9 +59,8 @@ const scaleBar = (p, t, { x = 1018, y = 300, h = 620, top = 'HOT', bottom = 'COL
   mono(top, x + 7, y - 14, t.ink, { size: 13, anchor: 'middle' }) + mono(bottom, x + 7, y + h + 26, t.ink, { size: 13, anchor: 'middle' }) +
   ticks.map(([f, lab]) => `<line x1="${x - 10}" x2="${x}" y1="${y + h - f * h}" y2="${y + h - f * h}" stroke="${t.ink}"/>` + mono(lab, x - 16, y + h - f * h + 5, t.ink, { size: 13, anchor: 'end' })).join('');
 
-const dump = (rows, t, o) => box(rows.map(([a, b]) =>
-  `<div style="display:flex;gap:10px;align-items:baseline"><span>${a}</span><span style="flex:1;border-bottom:1px dotted ${t.ink};opacity:.45"></span><span>${b}</span></div>`).join(''),
-  { family: MONO, size: 16, lh: 1.75, color: t.ink, upper: true, ...o });
+// The line that explains a slide: big enough to read on a phone.
+const small = (text) => (text ? `<div style="font-family:${MONO};font-style:normal;font-size:33px;line-height:1.4;letter-spacing:0;margin-top:24px">${esc(text)}</div>` : '');
 
 const finish = (t) => `<div class="fill" style="background:repeating-linear-gradient(0deg, ${t.scan} 0 1px, transparent 1px 4px)"></div>` +
   L.grain({ opacity: 0.32, blend: t.dark ? 'overlay' : 'multiply' });
@@ -137,14 +136,12 @@ export default {
 
   scenes: {
     cover: (sc, { t, story }) => {
-      const p = `s${sc.n}`, s = story.stats;
+      const p = `s${sc.n}`;
       return svg(defs(t, p) + `<g opacity=".16" filter="url(#${p}gm)">${img('thermal.crowd')}</g>` +
-          crowdInText(p, ['BODY', 'HEAT'], { size: 560, fit: 1020, ys: [470, 900], transform: 'translate(-460 -1000) scale(1.85)' }) +
+          crowdInText(p, [String(story.year).slice(0, 2), String(story.year).slice(2)], { size: 530, fit: 1020, ys: [465, 875], transform: 'translate(-460 -1000) scale(1.85)' }) +
           thread(p, t, sc, story.weeklyImpressions)) +
-        box(`<i>${esc(sc.title)}.</i>`, { x: 40, y: 935, w: 470, family: SERIF, size: 46, lh: 1.02, color: t.ink }) +
-        dump([['subject', esc(story.person?.name)], ['period', story.year], ['bodies reached', num(s.membersReached)], ['status', 'running hot']], t, { x: 580, y: 940, w: 460 }) +
-        box('LINKEDIN WRAPPED', { x: 40, y: 40, size: 15, ls: '.08em' }) + box(`${story.year}`, { right: 40, y: 40, size: 15 }) +
-        foot(sc, t, 'BODY HEAT') + finish(t);
+        box(`<i>${esc(sc.title)}</i>${small(sc.kicker)}`, { x: 40, y: 915, w: 1000, family: SERIF, size: 92, lh: 0.98, ls: '-.015em', color: t.ink }) +
+        foot(sc, t, esc(story.person?.name).toUpperCase()) + finish(t);
     },
 
     reach: (sc, { t, story }) => {
@@ -181,20 +178,29 @@ export default {
 
     closing: (sc, { t, derived, story }) => {
       const p = `s${sc.n}`, title = esc(sc.title).toUpperCase();
-      return svg(defs(t, p) + heat(calendarMatrix(derived.days), p, { x: 0, y: 740, w: W, h: 200, filter: 'band', pad: 40 }) +
-          mono('JAN', 40, 965, t.ink, { size: 13 }) + mono(`DEC ${story.year}`, W - 40, 965, t.ink, { size: 13, anchor: 'end' }) +
+      return svg(defs(t, p) + heat(calendarMatrix(derived.days), p, { x: 0, y: 660, w: W, h: 180, filter: 'band', pad: 40 }) +
+          mono('JAN', 40, 875, t.ink, { size: 18 }) + mono(`DEC ${story.year}`, W - 40, 875, t.ink, { size: 18, anchor: 'end' }) +
           thread(p, t, sc, story.weeklyImpressions)) +
-        svg(defs(t, p + 'b') + [0, 1, 2, 3, 4, 5].map((i) => melt(title, p + 'b', { x: 30, y: 150 + i * 98, size: 108, fill: t.ink, level: i, fit: 1020, opacity: (1 - i * 0.15).toFixed(2) })).join(''), 'mix-blend-mode:' + t.blend) +
-        box(sc.chapters.map((c, i) => `<div>${String(i + 1).padStart(2, '0')}&nbsp;&nbsp;${esc(c)}</div>`).join(''), { x: 40, y: 985, w: 640, size: 16, lh: 1.6, upper: true }) +
-        box('made with linkedinwrapped<br>open source · your data never left your machine', { right: 40, y: 985, w: 330, size: 12, lh: 1.6, upper: true, align: 'right', opacity: 0.75 }) +
-        foot(sc, t, 'COOLING DOWN') + finish(t);
+        svg(defs(t, p + 'b') + [0, 1, 2, 3, 4].map((i) => melt(title, p + 'b', { x: 30, y: 150 + i * 98, size: 108, fill: t.ink, level: i, fit: 1020, opacity: (1 - i * 0.15).toFixed(2) })).join(''), 'mix-blend-mode:' + t.blend) +
+        box(sc.chapters.map((c) => `<div style="margin-bottom:12px"><i>${esc(c)}</i></div>`).join('') + (sc.cta ? `<div style="color:${t.hot}">${small(sc.cta)}</div>` : ''), { x: 40, y: 900, w: 1000, family: SERIF, size: 64, lh: 1, color: t.ink }) +
+        foot(sc, t, 'MADE WITH LINKEDINWRAPPED, OPEN SOURCE') + finish(t);
     },
 
     stat: (sc, { t, derived }) => {
       const p = `s${sc.n}`;
       return svg(defs(t, p) + heat(calendarMatrix(derived.days), p, { x: 0, y: 0, w: W, h: H, pad: 100 })) +
         svg(defs(t, p + 'b') + melt(esc(sc.fallback.value), p + 'b', { x: 30, y: 640, size: 520, fill: t.ink, level: 2, fit: 1020 }), 'mix-blend-mode:' + t.blend) +
-        box(`${esc(sc.fallback.label)}<br>${esc(sc.fallback.sub)}`, { x: 40, y: 720, w: 700, size: 22, upper: true, lh: 1.5 }) + foot(sc, t, sc.type.toUpperCase()) + finish(t);
+        box(`<i>${esc(sc.fallback.label)}</i>${small(sc.fallback.sub)}`, { x: 40, y: 730, w: 1000, family: SERIF, size: 110, lh: 0.98, ls: '-.015em', color: t.ink }) + foot(sc, t, sc.type.toUpperCase()) + finish(t);
+    },
+
+    // The name melts over the crowd; what it is stays crisp underneath.
+    project: (sc, { t }) => {
+      const p = `s${sc.n}`, name = esc(sc.name).toUpperCase(), shift = [[-460, -860], [-60, -800], [-820, -830]][sc.art % 3];
+      return svg(defs(t, p) + `<linearGradient id="${p}fade" x1="0" y1="0" x2="0" y2="1"><stop offset=".3" stop-color="#fff"/><stop offset=".52" stop-color="#000"/></linearGradient><mask id="${p}top"><rect width="${W}" height="${H}" fill="url(#${p}fade)"/></mask>` +
+          `<g mask="url(#${p}top)"><g filter="url(#${p}gm)" opacity=".7"><g transform="translate(${shift}) scale(1.85)">${img('thermal.crowd')}</g></g></g>`) +
+        svg(defs(t, p + 'b') + melt(name, p + 'b', { x: 30, y: 600, size: 400, fill: t.ink, level: 1, fit: 1020 })) +
+        box(`${esc(sc.what)}${sc.proof ? `<div style="font-family:${MONO};font-size:30px;line-height:1.35;letter-spacing:0;margin-top:34px;color:${t.hot}">${esc(sc.proof)}</div>` : ''}`, { x: 40, y: 735, w: 980, family: SERIF, size: 88, lh: 1.02, ls: '-.015em', color: t.ink }) +
+        foot(sc, t, 'PROJECT') + finish(t);
     },
   },
 };

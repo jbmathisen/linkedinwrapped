@@ -3,42 +3,44 @@
 //                   reads it here; whoever starts the server never has to open the files.
 //
 // Runs on 127.0.0.1 only. Your export is parsed in this process and kept in memory and in data/
-// (git-ignored). The only thing that ever leaves your machine is the brief you approve in step 3,
+// (git-ignored). The only thing that ever leaves your machine is the brief you approve in step 2,
 // and only to the LLM you pick. API keys are used per request and never written to disk.
 import { createServer } from 'node:http';
-import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, statSync } from 'node:fs';
-import { join, extname, normalize, sep, resolve, relative, basename } from 'node:path';
+import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync, copyFileSync, statSync } from 'node:fs';
+import { join, basename, extname, normalize, sep, resolve } from 'node:path';
 import { spawn } from 'node:child_process';
-import { root, themeIds, loadTheme, buildDeck, htmlToPdf, findBrowser } from './src/core/deck.mjs';
+import { root, MAIN, themeIds, loadTheme, buildDeck, htmlToPdf, findBrowser } from './src/core/deck.mjs';
+import { unreadableAside } from './src/core/readable.mjs';
 import { parseExport, buildBrief } from './src/parse/linkedin.mjs';
-import { ARCHETYPES, TONES, GOALS, buildPrompt, cleanReply, factCheck, mergeStory } from './src/story/archetypes.mjs';
+import { ARCHETYPES, TONES, GOALS, buildPrompt, promptFile, cleanReply, factCheck, mergeStory } from './src/story/archetypes.mjs';
+import { copyCheck } from './src/story/copy.mjs';
+import { readExportPaths } from './src/parse/paths.mjs';
+import { cleanExtras, githubYear, askYourAi } from './src/extras.mjs';
+import { cardPool, cardsToOption, cleanCards } from './src/story/cards.mjs';
 import { PROVIDERS, generateOptions } from './src/story/llm.mjs';
 
 const argv = process.argv.slice(2);
 const PORT = Number(argv[argv.indexOf('--port') + 1]) || Number(process.env.PORT) || 4321;
-const DATA = join(root, 'data');
+const DATA = resolve(process.env.WRAPPED_DATA ?? join(root, 'data'));
 mkdirSync(DATA, { recursive: true });
 
-const state = { files: {}, facts: null, brief: null, story: null, options: null, analysis: null };
-const sample = () => JSON.parse(readFileSync(join(root, 'examples/dummy-story.json'), 'utf8'));
-const saveJson = (name, v) => writeFileSync(join(DATA, name), JSON.stringify(v, null, 2));
-const loadJson = (name) => { try { return JSON.parse(readFileSync(join(DATA, name), 'utf8')); } catch { return null; } };
-state.story = loadJson('story.json');
+const state = { files: {}, facts: null, brief: null, options: null, analysis: null };
+// The sample person has a folder of their own, so trying the sample never touches your files.
+const at = (name) => { const dir = state.isSample ? join(DATA, 'sample') : DATA; mkdirSync(dir, { recursive: true }); return join(dir, name); };
+const saveJson = (name, v) => writeFileSync(at(name), JSON.stringify(v, null, 2));
+const loadJson = (name) => { try { return JSON.parse(readFileSync(at(name), 'utf8')); } catch { return null; } };
 
-// Export files handed over on the command line. Only .zip, .csv and .xlsx are read, the same as the upload step.
-const EXPORT = /\.(zip|csv|xlsx)$/i;
-function loadDataPaths(paths) {
-  const walk = (d) => readdirSync(d).flatMap((f) => { const p = join(d, f); return statSync(p).isDirectory() ? walk(p) : [p]; });
-  for (const given of paths) {
-    const p = resolve(given);
-    if (!existsSync(p)) { console.warn(`  Could not find ${given}`); continue; }
-    const list = statSync(p).isDirectory() ? walk(p).map((f) => [f, relative(p, f)]) : [[p, basename(p)]];
-    for (const [file, name] of list) if (EXPORT.test(file)) state.files[name] = readFileSync(file);
-  }
-  state.handedOver = Object.keys(state.files).length;
+let dataArgs = argv.flatMap((a, i) => (a === '--data' && argv[i + 1] ? [argv[i + 1]] : []));
+// Nothing handed over now: carry on with the export a chat already read.
+if (!dataArgs.length) dataArgs = (loadJson('session.json')?.data ?? []).filter(existsSync);
+// Export files handed over on the command line, the same types as the upload step.
+const loadExport = () => { state.files = dataArgs.length ? readExportPaths(dataArgs) : {}; state.handedOver = Object.keys(state.files).length; };
+loadExport();
+function leaveSample() {
+  if (!state.isSample) return;
+  Object.assign(state, { isSample: false, facts: null, brief: null, options: null, analysis: null, extra: undefined, optionsFileTime: undefined });
+  loadExport();
 }
-const dataArgs = argv.flatMap((a, i) => (a === '--data' && argv[i + 1] ? [argv[i + 1]] : []));
-if (dataArgs.length) loadDataPaths(dataArgs);
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
   '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.pdf': 'application/pdf', '.md': 'text/markdown; charset=utf-8' };
@@ -63,7 +65,7 @@ const json = async (req) => { const b = await readBody(req, 5e6); return b.lengt
 // The agent and copy-paste paths read the same prompt the built-in connectors send.
 function writeHandoff(opts = {}) {
   const { system, user } = buildPrompt(state.brief, pickOpts(opts));
-  writeFileSync(join(DATA, 'story-prompt.md'), `<!-- Generated by linkedinwrapped. Answer with JSON only and save it as data/story-options.json -->\n\n# System\n\n${system}\n\n# User\n\n${user}\n`);
+  writeFileSync(at('story-prompt.md'), promptFile({ system, user }));
   return `${system}\n\n---\n\n${user}`;
 }
 
@@ -71,20 +73,94 @@ const pickOpts = ({ tone, goal, avoid, language }) => ({ tone, goal, avoid: Stri
 // Every option is checked against the brief: numbers the model wrote that the brief does not contain are flagged.
 function keep(reply) {
   state.analysis = reply.analysis ?? state.analysis;
-  state.options = reply.options.map((o) => ({ ...o, unverified: state.brief ? factCheck(o, state.brief) : [] }));
+  state.options = reply.options.map((o) => ({ ...o, unverified: state.brief ? factCheck(o, state.brief) : [], notes: copyCheck(o) }));
   saveJson('story-options.json', { analysis: state.analysis, options: state.options });
-  state.optionsFileTime = statSync(join(DATA, 'story-options.json')).mtimeMs;
+  state.optionsFileTime = statSync(at('story-options.json')).mtimeMs;
   return { analysis: state.analysis, options: state.options };
 }
 
+async function exportDeck(story, theme, variant) {
+  const deck = await buildDeck(theme, variant, story, story.deck), dir = join(root, 'output', state.isSample ? `sample-${deck.name}` : deck.name);
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, 'deck.html'), deck.html);
+  const file = `${state.isSample ? 'sample-' : ''}linkedin-wrapped-${story.year}-${deck.name}.pdf`;
+  await htmlToPdf(join(dir, 'deck.html'), join(dir, file));
+  return { url: `/output/${basename(dir)}/${file}`, slides: deck.count };
+}
+
+// The Carousel step works from what a chat or the page already made: the export, the extras and the story options.
+function cardFacts() {
+  if (state.facts) return state.facts;
+  const session = loadJson('session.json');
+  if (!Object.keys(state.files).length && session?.data) state.files = readExportPaths(session.data);
+  if (!Object.keys(state.files).length) throw new Error('Add your LinkedIn export first.');
+  const mine = cleanExtras((state.isSample ? null : loadJson('extras.json')) ?? {});
+  state.facts = parseExport(state.files, { year: session?.year }).facts;
+  state.extra = mine.extra; state.brief = buildBrief(state.facts, mine);
+  return state.facts;
+}
+const storyOptions = () => (existsSync(at('story-options.json')) ? cleanReply(readFileSync(at('story-options.json'), 'utf8')).options : []);
+const key = (c) => [c.type, c.type === 'project' ? c.name : c.type === 'cover' || c.type === 'closing' ? c.title : ''].join('|').toLowerCase();
+// Where a story's cards sit in the pool, in the story's order.
+const lineOf = (o, pool) => o.deck.flatMap((t) => (t === 'projects' ? o.projects.map((p) => `project|${p.name}`) : t === 'cover' || t === 'closing' ? `${t}|${o.title}` : `${t}|`)).map((k) => pool.findIndex((c) => key(c) === k.toLowerCase())).filter((i) => i >= 0);
+const words = (o) => ({ story: o.title, caption: o.caption, documentTitle: o.documentTitle || o.title, hashtags: o.hashtags });
+const WORDS = { story: 90, caption: 3000, documentTitle: 90, name: 80 };
+// One carousel, saved in cards.json: every card on offer (pool), the chosen ones in order (mine), and the words of the post.
+function cardChoice() {
+  const facts = cardFacts(), options = storyOptions(), saved = loadJson('cards.json');
+  if (!options.length && !saved) throw new Error('Pick a story first.');
+  const fresh = cardPool(facts, options, { extra: state.extra }), pool = saved ? cleanCards(saved.pool) : fresh;
+  // New stories bring new cards; the ones already edited stay as they are.
+  if (saved) { const have = new Set([...pool.map(key), ...(saved.seen ?? [])]); pool.push(...fresh.filter((c) => !have.has(key(c)))); }
+  pool.filter((c) => c.type === 'project').forEach((c, i) => (c.art ??= i));
+  const base = { mine: options[0] ? lineOf(options[0], pool) : [], theme: 'dither', variant: 'cobalt', name: facts.person?.name ?? '', ...(options[0] ? words(options[0]) : { story: '', caption: '', documentTitle: '', hashtags: [] }) };
+  const { pool: _, seen, ...mine } = saved ?? {};
+  return { ...base, ...(saved && !saved.story ? { story: '' } : {}), ...mine, pool, seen: [...new Set([...(seen ?? []), ...fresh.map(key)])] };
+}
+function keepChoice(c) {
+  const pool = cleanCards(c.pool);
+  saveJson('cards.json', { pool, mine: (c.mine ?? []).filter((i) => pool[i]), theme: c.theme, variant: c.variant, hashtags: (c.hashtags ?? []).map((h) => String(h).slice(0, 60)).slice(0, 10),
+    ...Object.fromEntries(Object.entries(WORDS).map(([k, n]) => [k, String(c[k] ?? '').slice(0, n)])), before: c.before, seen: c.seen });
+}
+const carousel = () => { const c = cardChoice(); return { ...c, before: !!c.before, captions: storyOptions().map((o) => ({ title: o.title, caption: o.caption })) }; };
+const cardStory = ({ cards, name }, post) => mergeStory(cardFacts(), cardsToOption(cards, post), { extra: state.extra, name });
+const cardDeck = async (o) => { const story = cardStory(o); return buildDeck(o.theme, o.variant, story, story.deck); };
+const LAID = ['mine', 'story', 'caption', 'documentTitle', 'hashtags'];
+
 const routes = {
+  'GET /api/cards': async () => carousel(),
+  'POST /api/cards': async (req) => { const o = await json(req), old = cardChoice(); keepChoice({ ...old, ...o, before: old.before, seen: old.seen }); return { ok: true }; },
+  // Lay out a story from the Story step. What was there is kept, so one click brings it back.
+  'POST /api/cards/start': async (req) => {
+    const { index } = await json(req), o = storyOptions()[index];
+    const c = existsSync(at('cards.json')) || o ? cardChoice() : { pool: cardPool(cardFacts(), [], { extra: state.extra }), theme: 'dither', variant: 'cobalt', name: cardFacts().person?.name };
+    const own = { title: 'My year on LinkedIn', kicker: '', deck: ['cover', 'posts', 'network', 'closing'], projects: [], caption: '', hashtags: [] }, story = o ?? own;
+    // A title edited in the workspace no longer matches its story, so its cover and ending are offered afresh.
+    for (const type of ['cover', 'closing']) if (!c.pool.some((x) => key(x) === `${type}|${story.title}`.toLowerCase())) c.pool.push(...cleanCards([{ ...story, type }]));
+    const before = existsSync(at('cards.json')) && c.mine?.length ? Object.fromEntries(LAID.map((k) => [k, c[k]])) : undefined;
+    keepChoice({ ...c, ...words(story), mine: lineOf(story, c.pool), before });
+    return carousel();
+  },
+  'POST /api/cards/back': async () => { const c = cardChoice(); if (c.before) keepChoice({ ...c, ...c.before, before: Object.fromEntries(LAID.map((k) => [k, c[k]])) }); return carousel(); },
+  'POST /api/cards/preview': async (req) => { const { head, slides } = await cardDeck(await json(req)); return { head, slides }; },
+  // Cards whose text cannot be read in this style, so the page can say so before they are chosen.
+  'POST /api/cards/readable': async (req) => ({ bad: await unreadableAside(await cardDeck(await json(req))) }),
+  'POST /api/cards/check': async (req) => { const { cards } = await json(req); cardFacts(); return { unverified: factCheck(cardsToOption(cards), state.brief) }; },
+  'POST /api/cards/build': async () => {
+    const c = cardChoice(), cards = c.mine.map((i) => c.pool[i]), option = cardsToOption(cards, c);
+    if (!cards.length) throw new Error('Choose at least one card.');
+    const story = cardStory({ cards, name: c.name }, c);
+    saveJson('story.json', story);
+    return { ...(await exportDeck(story, c.theme, c.variant)), unverified: factCheck(option, state.brief) };
+  },
+
   'GET /api/themes': async () => Promise.all(themeIds().map(async (id) => {
     const t = await loadTheme(id);
-    return { id, name: t.name, variants: Object.keys(t.variants ?? { default: {} }), deck: t.deck,
+    return { id, name: t.name, backup: !MAIN.includes(id), variants: Object.keys(t.variants ?? { default: {} }), deck: t.deck,
       thumbs: Object.fromEntries(Object.keys(t.variants ?? { default: {} }).map((v) => [v, existsSync(join(root, 'app/thumbs', `${id}--${v}.jpg`)) ? `/app/thumbs/${id}--${v}.jpg` : null])) };
   })),
-  'GET /api/meta': async () => ({ archetypes: ARCHETYPES.map(({ supports, ...a }) => a), tones: Object.keys(TONES), goals: Object.fromEntries(Object.entries(GOALS).map(([k, g]) => [k, g.label])), providers: Object.fromEntries(Object.entries(PROVIDERS).map(([k, p]) => [k, { label: p.label, baseUrl: p.baseUrl, model: p.model, hasEnvKey: !!process.env[p.keyEnv] }])),
-    browser: !!findBrowser(), hasStory: !!state.story, files: Object.keys(state.files).length, handedOver: state.handedOver ? Object.keys(state.files).sort() : null }),
+  'GET /api/meta': async () => (leaveSample(), { archetypes: ARCHETYPES.map(({ supports, ...a }) => a), tones: Object.keys(TONES), goals: Object.fromEntries(Object.entries(GOALS).map(([k, g]) => [k, g.label])), providers: Object.fromEntries(Object.entries(PROVIDERS).map(([k, p]) => [k, { label: p.label, baseUrl: p.baseUrl, model: p.model, hasEnvKey: !!process.env[p.keyEnv] }])),
+    browser: !!findBrowser(), hasCarousel: existsSync(at('cards.json')), files: Object.keys(state.files).length, handedOver: state.handedOver ? Object.keys(state.files).sort() : null }),
 
   'POST /api/files': async (req) => {
     const name = decodeURIComponent(req.headers['x-name'] ?? 'upload');
@@ -92,12 +168,26 @@ const routes = {
     return { files: Object.keys(state.files) };
   },
   'POST /api/sample': async () => {
-    state.files = {}; state.handedOver = 0;
+    state.files = {}; state.handedOver = 0; state.isSample = true; state.facts = state.brief = state.options = null;
+    // Three ready-made stories, so the sample works from start to finish without an LLM.
+    rmSync(at('cards.json'), { force: true }); copyFileSync(join(root, 'examples/sample-stories.json'), at('story-options.json')); state.optionsFileTime = undefined;
     const dir = join(root, 'examples/sample-export');
     for (const f of readdirSync(dir).filter((f) => /\.(csv|xlsx)$/i.test(f))) state.files[f] = readFileSync(join(dir, f));
     return { files: Object.keys(state.files) };
   },
-  'POST /api/reset': async () => { state.files = {}; state.handedOver = 0; state.facts = state.brief = state.options = null; return { ok: true }; },
+  'POST /api/reset': async (req) => {
+    const { forget } = await json(req);
+    leaveSample();
+    state.files = {}; state.handedOver = 0; state.isSample = false; state.facts = state.brief = state.options = null;
+    // Starting over is for another person or export: nothing from the last carousel follows along, but it is set aside, not deleted.
+    if (forget) { saveJson('extras.json', cleanExtras()); for (const f of ['cards', 'story-options']) if (existsSync(at(`${f}.json`))) renameSync(at(`${f}.json`), at(`${f}.old.json`)); }
+    return { ok: true };
+  },
+
+  // Extras an agent already added in the chat, and the question to copy into your own AI.
+  'GET /api/extras': async () => ({ ...cleanExtras(state.isSample ? {} : loadJson('extras.json') ?? {}), ask: askYourAi(state.facts?.year ?? new Date().getFullYear()) }),
+  // Contacts GitHub, and only when the person presses the button.
+  'POST /api/github': async (req) => { const { user, year } = await json(req); return githubYear(year, String(user ?? '').trim() || undefined); },
 
   'POST /api/analyze': async (req) => {
     const o = await json(req);
@@ -105,11 +195,12 @@ const routes = {
     const { facts, found, year, years } = parseExport(state.files, { year: o.year });
     if (!facts._posts.length && !facts.stats.newConnections) throw new Error(`No posts or connections found for ${year}. Is this the LinkedIn data export?`);
     state.facts = facts;
-    const extra = Object.fromEntries(Object.entries(o.extra ?? {}).filter(([, v]) => v !== '' && v !== null).map(([k, v]) => [k, isNaN(v) ? v : Number(v)]));
-    state.brief = buildBrief(facts, { ...o, extra });
-    state.extra = extra;
+    const mine = cleanExtras(o);
+    state.brief = buildBrief(facts, { ...o, ...mine });
+    state.extra = mine.extra;
+    if (!state.isSample) saveJson('extras.json', mine);
     saveJson('brief.json', state.brief);
-    writeHandoff(o.tone, o.language);
+    writeHandoff(o);
     return { found, year, years, stats: facts.stats, topPost: facts.topPost, career: facts.career, person: facts.person, brief: state.brief };
   },
 
@@ -132,7 +223,7 @@ const routes = {
   },
   // Agent path: your coding agent writes data/story-options.json; the app picks it up here.
   'GET /api/story/options': async () => {
-    const f = join(DATA, 'story-options.json');
+    const f = at('story-options.json');
     if (!existsSync(f)) return { options: null };
     const updated = statSync(f).mtimeMs;
     if (updated !== state.optionsFileTime) keep(cleanReply(readFileSync(f, 'utf8')));
@@ -140,32 +231,6 @@ const routes = {
   },
   // Copy-paste path: whatever the chat answered, pasted in.
   'POST /api/story/options': async (req) => { const { text } = await json(req); return keep(cleanReply(text)); },
-  'POST /api/story/choose': async (req) => {
-    const { option, name, extra } = await json(req);
-    if (!state.facts) throw new Error('Analyze your export first.');
-    state.story = mergeStory(state.facts, option, { extra: extra ?? state.extra, name });
-    saveJson('story.json', state.story);
-    return { story: state.story };
-  },
-  'GET /api/story': async () => ({ story: state.story }),
-  'POST /api/story/sample': async () => { state.story = { ...sample(), deck: undefined }; return { story: state.story }; },
-
-  'GET /api/deck.html': async (req, url) => {
-    const q = url.searchParams, story = q.get('src') === 'sample' || !state.story ? sample() : state.story;
-    const deck = await buildDeck(q.get('theme') ?? 'swiss-spray', q.get('variant'), story, q.get('deck')?.split(',') ?? story.deck);
-    return { __html: deck.html };
-  },
-  'POST /api/export': async (req) => {
-    const { theme, variant, src } = await json(req);
-    const story = src === 'sample' || !state.story ? sample() : state.story;
-    const deck = await buildDeck(theme, variant, story, story.deck);
-    const dir = join(root, 'output', deck.name);
-    mkdirSync(dir, { recursive: true });
-    writeFileSync(join(dir, 'deck.html'), deck.html);
-    const file = `linkedin-wrapped-${story.year}-${deck.name}.pdf`;
-    await htmlToPdf(join(dir, 'deck.html'), join(dir, file));
-    return { url: `/output/${deck.name}/${file}`, slides: deck.count, caption: story.caption ?? '' };
-  },
 };
 
 const server = createServer(async (req, res) => {
@@ -182,6 +247,8 @@ const server = createServer(async (req, res) => {
     }
     if (req.method !== 'GET') return send(res, 404, { error: 'Not found' });
     if (url.pathname === '/') return serveFile(res, 'app', 'index.html');
+    // The card page is now the Carousel step.
+    if (url.pathname === '/cards') { res.writeHead(302, { location: '/#carousel' }); return res.end(); }
     for (const dir of ['app', 'assets', 'output', 'docs']) if (url.pathname.startsWith(`/${dir}/`)) return serveFile(res, dir, url.pathname.slice(dir.length + 2));
     send(res, 404, { error: 'Not found' });
   } catch (e) {
@@ -191,9 +258,9 @@ const server = createServer(async (req, res) => {
 
 server.listen(PORT, '127.0.0.1', () => {
   const n = Object.keys(state.files).length;
-  const link = `http://localhost:${PORT}` + (n ? '/#data' : '');
+  const link = `http://localhost:${PORT}`;
   console.log(`\n  LinkedIn Wrapped is running at ${link}\n` +
-    (n ? `  Your export is loaded (${n} file${n > 1 ? 's' : ''}). Open the link and check step 02.\n` : dataArgs.length ? '  No .zip, .csv or .xlsx found at the --data path. Add your export in step 02 instead.\n' : '') +
+    (n ? `  Your export is loaded (${n} file${n > 1 ? 's' : ''}). Open the link and press "Read my year".\n` : dataArgs.length ? '  No .zip, .csv or .xlsx found at the --data path. Add your export on the first page instead.\n' : '') +
     `  Your data stays on this machine. Press Ctrl+C to stop.\n`);
   if (!argv.includes('--no-open') && !process.env.CI) {
     const [cmd, args] = process.platform === 'win32' ? ['cmd', ['/c', 'start', '', link]] : process.platform === 'darwin' ? ['open', [link]] : ['xdg-open', [link]];

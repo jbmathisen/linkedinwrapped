@@ -1,6 +1,6 @@
 // Spray / grainy blur: soft analogous auras on a tinted dark ground, crisp condensed type.
 // Each palette has two backgrounds: a = one aura upper right, b = two auras low.
-import { esc, num, k, W, H } from '../core/util.mjs';
+import { esc, num, k, fitSize, W, H } from '../core/util.mjs';
 import { bg } from '../core/assets.mjs';
 import * as L from '../elements/layers.mjs';
 import { box, stacked } from '../elements/type.mjs';
@@ -54,7 +54,7 @@ export default {
 
     topPost: (sc, { t }) => L.image(bg(t.b), { transform: 'scaleY(-1)' }) + tag('04 / The one that blew up', t) +
       big(`“${esc(sc.hook)}”`, { x: 64, y: 560, w: 950, size: 96, lh: 0.94, style: 'white-space:normal', color: t.ink }) +
-      box([`${num(sc.impressions)} views`, `${num(sc.reactions)} reactions`, `${num(sc.comments)} comments`].map((p) => pill(p, t)).join(''), { x: 64, bottom: 70, w: 960, size: 24 }) + finish(),
+      box(sc.tally.map((p) => pill(p, t)).join(''), { x: 64, bottom: 70, w: 960, size: 24 }) + finish(),
 
     closing: (sc, { t }) => {
       const words = esc(sc.title).split(' ');
@@ -62,6 +62,11 @@ export default {
         box(words.map((w, i) => `<div style="font-family:${ANTON};text-transform:uppercase;line-height:.86;font-size:${i === words.length - 1 ? 180 : 140}px;${i % 2 ? `-webkit-text-stroke:3px ${t.ink};color:transparent` : `color:${t.ink}`}">${w}</div>`).join(''), { x: 56, y: 140 }) +
         box(sc.chapters.map((c) => `+ ${esc(c)}`).join('<br>'), { x: 64, bottom: 70, w: 620, size: 22, lh: 1.5 }) + finish();
     },
+
+    project: (sc, { t }) => L.image(bg(t.a), { transform: 'scaleY(-1)' }) + tag('Project', t) +
+      big(esc(sc.name), { x: 58, y: 180, size: fitSize(sc.name, 330, 1280), color: t.ink }) +
+      box(esc(sc.what), { x: 64, y: 560, w: 950, size: 54, weight: 700, lh: 1.22, ls: '-.03em' }) +
+      box(esc(sc.proof), { x: 64, bottom: 80, w: 480, size: 32, lh: 1.35 }) + finish(),
 
     stat: (sc, { t }) => L.image(bg(t.a)) + tag(sc.type, t) + big(esc(sc.fallback.value), { x: 50, y: 300, size: 420, color: t.ink }) +
       box(`${esc(sc.fallback.label)}<br>${esc(sc.fallback.sub)}`, { x: 64, y: 720, w: 800, size: 28, lh: 1.4 }) + finish(),

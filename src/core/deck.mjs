@@ -15,13 +15,16 @@ const BASE_CSS = `
 @page { size: ${W}px ${H}px; margin: 0; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { background: #777; }
-.slide { width: ${W}px; height: ${H}px; position: relative; overflow: hidden; break-after: page; }
+.slide { width: ${W}px; height: ${H}px; position: relative; overflow: hidden; break-after: page; break-inside: avoid; }
 .slide:last-child { break-after: auto; }
 .fill { position: absolute; inset: 0; }
 img.bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 body.single .slide { display: none; } body.single .slide.on { display: block; }`;
 
-export const themeIds = () => readdirSync(join(root, 'src/themes')).filter((f) => f.endsWith('.mjs')).map((f) => f.replace('.mjs', '')).sort();
+// The main styles, best first. Everything else in src/themes is the backup library and is listed after them.
+export const MAIN = ['dither', 'data-poetry', 'swiss-spray', 'horizon'];
+const rank = (id) => (MAIN.includes(id) ? MAIN.indexOf(id) : MAIN.length);
+export const themeIds = () => readdirSync(join(root, 'src/themes')).filter((f) => f.endsWith('.mjs')).map((f) => f.replace('.mjs', '')).sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
 
 // Fonts ship in assets/fonts (tools/fetch-fonts.mjs), so decks render offline.
 // Same relative base as the backgrounds; falls back to Google Fonts if the folder is missing.
@@ -42,12 +45,14 @@ export async function buildDeck(themeId, variant, story, order) {
   const t = { ...theme.tokens, ...(theme.variants?.[v] ?? {}) };
   const ctx = { t, story, derived, variant: v };
   const slides = scenes.map((sc) => (theme.scenes[sc.type] ?? theme.scenes.stat)(sc, ctx));
-  const html = `<!doctype html><html><head><meta charset="utf-8"><title>${theme.name} ${v}</title>
-${fontLinks(theme)}<style>${BASE_CSS}${theme.css(t)}</style></head><body>
-${slides.map((s, i) => `<section class="slide s-${scenes[i].type}" data-i="${i + 1}">${s}</section>`).join('\n')}
+  const head = `<!doctype html><html><head><meta charset="utf-8"><title>${theme.name} ${v}</title>
+${fontLinks(theme)}<style>${BASE_CSS}${theme.css(t)}</style></head>`;
+  const sections = slides.map((s, i) => `<section class="slide s-${scenes[i].type}" data-i="${i + 1}">${s}</section>`);
+  const html = `${head}<body>
+${sections.join('\n')}
 <script>const n=new URLSearchParams(location.search).get('slide');if(n){document.body.classList.add('single');document.querySelector('.slide[data-i="'+n+'"]').classList.add('on');}</script>
 </body></html>`;
-  return { html, count: slides.length, variant: v, name: v === 'default' ? themeId : `${themeId}--${v}`, missing: scenes.filter((sc) => !theme.scenes[sc.type]).map((sc) => sc.type) };
+  return { html, head, slides: sections, count: slides.length, variant: v, name: v === 'default' ? themeId : `${themeId}--${v}`, missing: scenes.filter((sc) => !theme.scenes[sc.type]).map((sc) => sc.type) };
 }
 
 export const findBrowser = () => [process.env.WRAPPED_BROWSER, 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Google/Chrome/Application/chrome.exe',
@@ -62,7 +67,8 @@ export async function runBrowser(flags) {
   if (!browser) throw new Error('No Chrome or Edge found. Set WRAPPED_BROWSER to its path.');
   const profile = mkdtempSync(join(tmpdir(), 'lw-browser-'));
   try {
-    await exec(browser, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--no-first-run', '--no-default-browser-check', `--user-data-dir=${profile}`, '--virtual-time-budget=9000', ...flags]);
+    const { stdout } = await exec(browser, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--no-first-run', '--no-default-browser-check', `--user-data-dir=${profile}`, '--virtual-time-budget=9000', ...flags], { maxBuffer: 1e8 });
+    return stdout;
   } finally { try { rmSync(profile, { recursive: true, force: true }); } catch {} }
 }
 

@@ -5,82 +5,44 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LinkedIn Wrapped: make your year</title>
 <link rel="stylesheet" href="/app/style.css">
+<link rel="stylesheet" href="/app/workspace.css">
 </head>
 <body>
 <aside class="rail">
-  <div class="mast">
-    <p class="name">LinkedIn Wrapped</p>
-    <p class="year">Annual report <span id="yr">2026</span></p>
-  </div>
-  <nav id="rail" aria-label="Contents">
-    <p class="toc">Contents</p>
-    <button data-step="1"><span class="n">1</span><span class="t">Style</span><span class="s" id="st1"></span></button>
-    <button data-step="2"><span class="n">2</span><span class="t">Data</span><span class="s" id="st2"></span></button>
-    <button data-step="3"><span class="n">3</span><span class="t">Review</span><span class="s" id="st3"></span></button>
-    <button data-step="4"><span class="n">4</span><span class="t">Story</span><span class="s" id="st4"></span></button>
-    <button data-step="5"><span class="n">5</span><span class="t">Carousel</span><span class="s" id="st5"></span></button>
+  <p class="name">LinkedIn Wrapped</p>
+  <nav id="rail" aria-label="Steps">
+    <button data-step="1"><span class="n">1</span><span class="t">Data</span></button>
+    <button data-step="2"><span class="n">2</span><span class="t">Numbers</span></button>
+    <button data-step="3"><span class="n">3</span><span class="t">Story</span></button>
+    <button data-step="4"><span class="n">4</span><span class="t">Style</span></button>
+    <button data-step="5"><span class="n">5</span><span class="t">Carousel</span></button>
   </nav>
-  <p class="local">Prepared on this computer. Nothing leaves it unless you send the brief to an LLM, and you see that brief first.</p>
+  <p class="local">Everything stays on this computer until you choose an LLM.</p>
 </aside>
 
 <main>
-  <!-- 1 STYLE -->
+  <!-- 1 DATA: one action. No files: add them. Files: read them. Everything else is in a dialog. -->
   <section class="step" data-step="1">
-    <header class="head">
-      <h1>Your year, as a carousel.</h1>
-      <p class="lede">Turn your LinkedIn data export into a 1080×1350 carousel PDF, with a story found by the LLM you choose. Pick a style to start. You can switch it at the end too.</p>
-    </header>
-    <div id="themes" class="plates" role="radiogroup" aria-label="Carousel style"></div>
-    <div class="bar"><span id="themePick" class="muted"></span><button class="go" data-next="2">Use this style</button></div>
+    <div class="start" id="startEmpty">
+      <h1>Turn your LinkedIn year into a carousel.</h1>
+      <label id="drop" class="drop">
+        <input id="zip" type="file" accept=".zip,.csv,.xlsx" multiple class="vh">
+        <strong>Drop your LinkedIn export here</strong>
+        <span>or click to choose the .zip</span>
+      </label>
+      <p class="quiet"><button class="link" data-open="helpBox">I don’t have my export yet</button><button class="link" id="useSample">Try it with sample data</button></p>
+    </div>
+    <div class="start" id="startReady" hidden>
+      <h1 id="readyTitle">Your LinkedIn data is in.</h1>
+      <p class="lede">First your year in numbers, then a story, then a carousel to post.</p>
+      <button class="go big" id="analyze">Read my year</button>
+      <p class="quiet"><button class="link" id="resume" hidden>Continue with my carousel</button><button class="link" data-open="filesBox">Add or change files</button></p>
+    </div>
+    <p id="dataMsg" class="msg" role="status"></p>
   </section>
 
-  <!-- 2 DATA -->
+  <!-- 2 NUMBERS -->
   <section class="step" data-step="2">
-    <header class="head">
-      <h1>Drop your LinkedIn export.</h1>
-      <p class="lede">The zip, its unpacked CSVs and the Creator Analytics .xlsx all work. Nothing is uploaded anywhere: files go to the small server you started, on this computer.</p>
-    </header>
-    <div id="handover" class="handover" role="status" hidden>
-      <h2>Your export is already here.</h2>
-      <p id="handoverText"></p>
-    </div>
-    <div class="cols">
-      <div>
-        <label id="drop" class="drop">
-          <input id="zip" type="file" accept=".zip,.csv,.xlsx" multiple class="vh">
-          <strong>Drop the .zip here</strong>
-          <span>or click to choose files</span>
-        </label>
-        <div class="row">
-          <label class="btn">Choose a folder<input id="folder" type="file" webkitdirectory class="vh"></label>
-          <button class="btn" id="useSample">Try the sample data</button>
-        </div>
-        <ul id="fileList" class="files"></ul>
-        <details class="extras" open>
-          <summary>Add what LinkedIn doesn’t know <span class="muted">optional</span></summary>
-          <div class="fields">
-            <label>GitHub repos this year<input data-extra="githubRepos" type="number" min="0" placeholder="14"></label>
-            <label>Websites or apps shipped<input data-extra="websitesShipped" type="number" min="0" placeholder="6"></label>
-            <label>AI conversations<input data-extra="aiConversations" type="number" min="0" placeholder="930"></label>
-            <label>What you mostly used AI for<input data-extra="aiTopTheme" placeholder="Prototyping product ideas"></label>
-          </div>
-          <label class="wide">Anything else the story should know<textarea id="notes" rows="3" placeholder="Changed teams in spring, spoke at my first conference, started a newsletter…"></textarea></label>
-        </details>
-      </div>
-      <aside class="notes">
-        <h2>No export yet?</h2>
-        <ol>
-          <li><b>Data export.</b> LinkedIn → Me → Settings &amp; Privacy → Data privacy → <i>Get a copy of your data</i>. Pick “Download larger data archive”. It arrives by email, usually within a day.</li>
-          <li><b>Analytics</b> (for impressions and reach). Me → Posts &amp; Activity → open your post analytics → set the range to the whole year → <i>Export</i>. Drop that .xlsx here too.</li>
-          <li><b>Not on LinkedIn’s clock?</b> Try the sample data now and swap in yours later.</li>
-        </ol>
-      </aside>
-    </div>
-    <div class="bar"><button class="btn back" data-next="1">Back</button><span id="dataMsg" class="msg"></span><button class="go" id="analyze">Read my year</button></div>
-  </section>
-
-  <!-- 3 REVIEW -->
-  <section class="step" data-step="3">
     <header class="head">
       <h1 id="reviewTitle">Your year.</h1>
       <div class="row"><label class="inline">Year <select id="year"></select></label></div>
@@ -89,29 +51,33 @@
       <thead><tr><th scope="col">Measure</th><th scope="col" class="num" id="colYear">This year</th><th scope="col">Note</th></tr></thead>
       <tbody id="numbers"></tbody>
     </table>
-    <p class="source">Source: <span id="found"></span></p>
-    <div class="cols">
-      <div>
-        <h2>What your LLM will see</h2>
-        <label class="check"><input type="checkbox" data-opt="includePosts" checked><span>First line of each of your posts <span class="muted">helps it match your voice</span></span></label>
-        <label class="check"><input type="checkbox" data-opt="includeCompanies" checked><span>Companies of your new connections <span class="muted">counts only, no names</span></span></label>
-        <label class="check"><input type="checkbox" data-opt="includeName" checked><span>Your first name and headline</span></label>
-        <p class="muted small">Never sent: connection names, messages, emails, phone numbers, addresses. Numbers on the slides come from this table, not from the model.</p>
+    <div class="add">
+      <h2>Make it richer <span class="muted">optional</span></h2>
+      <div class="row">
+        <button class="btn" data-open="aiBox" id="aiBtn">Ask your AI about your year</button>
+        <button class="btn" data-open="gitBox" id="gitBtn">Add GitHub</button>
+        <button class="btn" data-open="reachBox" id="reachBtn">Add impressions</button>
       </div>
-      <details class="brief"><summary>Show the exact brief <span id="briefSize" class="muted"></span></summary><pre id="brief"></pre></details>
+      <p class="muted small">Your LLM will see these numbers, your first name and the first line of each post. <button class="link" data-open="seeBox">See or change it</button></p>
     </div>
-    <div class="bar"><button class="btn back" data-next="2">Back</button><span></span><button class="go" data-next="4">Find my story</button></div>
+    <div class="bar"><button class="btn back" data-next="1">Back</button><span></span><button class="go" data-next="3">Find my story</button></div>
   </section>
 
-  <!-- 4 STORY -->
-  <section class="step" data-step="4">
+  <!-- 3 STORY -->
+  <section class="step" data-step="3">
     <header class="head">
       <h1>Every year has a shape.</h1>
-      <p class="lede">Your LLM works through your year like a small team: analyst, brand strategist, story editor, copywriter, LinkedIn SEO and fact checker. It pitches three stories your numbers support. You pick one and edit anything.</p>
+      <p class="lede" id="storyLede">Your LLM pitches three stories from your numbers. Pick the one that feels right. You can change every card later.</p>
     </header>
+    <div id="options" class="proposals"></div>
+    <div id="analysisBox" class="analysis" hidden></div>
+    <details id="ask" class="more alone" open><summary>Ask for new stories</summary>
     <div class="row"><span class="label" id="goalLabel">What is the post for?</span><div id="goals" class="seg wrap" role="group" aria-labelledby="goalLabel"></div></div>
-    <div class="row"><span class="label" id="toneLabel">Tone</span><div id="tones" class="seg" role="group" aria-labelledby="toneLabel"></div></div>
-    <div class="fields"><label class="wide">Don’t mention <span class="muted">optional, the LLM will leave these out</span><input id="avoid" maxlength="300" placeholder="For example: my old employer, the reorg, a client name"></label></div>
+    <details class="more"><summary>Set the tone, or leave something out</summary>
+      <div class="row"><span class="label" id="toneLabel">Tone</span><div id="tones" class="seg" role="group" aria-labelledby="toneLabel"></div></div>
+      <div class="fields"><label class="wide">Don’t mention <span class="muted">optional, the LLM will leave these out</span><input id="avoid" maxlength="300" placeholder="For example: my old employer, the reorg, a client name"></label></div>
+    </details>
+    <p class="label who">Who writes it?</p>
     <div class="tabs" id="providers" role="tablist" aria-label="Which LLM writes the story">
       <button data-p="anthropic" class="on" role="tab">Claude</button>
       <button data-p="openai" role="tab">OpenAI · Ollama · LM Studio</button>
@@ -147,58 +113,109 @@
       <textarea id="pasteBox" rows="6" placeholder="Paste the JSON answer here" aria-label="The LLM's answer"></textarea>
       <button class="go" id="usePaste">Use this answer</button>
     </div>
+    </details>
     <p id="storyMsg" class="msg" role="status"></p>
-    <div id="analysisBox" class="analysis" hidden></div>
-    <div id="options" class="proposals"></div>
-    <div id="editor" class="editor" hidden>
-      <h2>Make it yours</h2>
-      <div class="fields">
-        <label class="wide">Cover title<input id="eTitle"></label>
-        <label class="wide">Kicker<input id="eKicker"></label>
-        <label>Chapter 1<input class="eCh"></label><label>Chapter 2<input class="eCh"></label><label>Chapter 3<input class="eCh"></label>
-        <label class="wide">Name on the cover<input id="eName"></label>
-      </div>
-      <div class="row top"><span class="label" id="slidesLabel">Slides</span><div id="eDeck" class="boxes" role="group" aria-labelledby="slidesLabel"></div></div>
-      <label class="wide">Post caption<textarea id="eCaption" rows="4"></textarea></label>
-    </div>
-    <div class="bar"><button class="btn back" data-next="3">Back</button><button class="btn" id="writeOwn">I’ll write it myself</button><button class="go" id="build" disabled>Build my carousel</button></div>
+    <div class="bar"><button class="btn back" data-next="2">Back</button><button class="btn" id="writeOwn">I’ll write it myself</button><button class="go" id="build" disabled>Use this story</button></div>
   </section>
 
-  <!-- 5 CAROUSEL -->
-  <section class="step" data-step="5">
-    <div class="studio">
-      <div class="stage">
-        <div id="frameBox" class="frame"><iframe id="deck" title="Carousel preview"></iframe></div>
-        <div class="row center"><button class="btn" id="prev">Previous</button><span id="pos" class="pos">1 / 1</span><button class="btn" id="next">Next</button></div>
+  <!-- 4 STYLE -->
+  <section class="step" data-step="4">
+    <header class="head">
+      <h1>Pick a look.</h1>
+    </header>
+    <div id="themes" class="plates" role="radiogroup" aria-label="Carousel style"></div>
+    <div class="bar"><button class="btn back" data-next="3">Back</button><span id="themePick" class="muted"></span><button class="go" data-next="5">Make my carousel</button></div>
+  </section>
+
+  <!-- 5 CAROUSEL: the workspace. The line of cards, the tray, and Finish. -->
+  <section class="step space" data-step="5">
+    <div id="noStory" class="start" hidden><h1 id="noStoryT">Pick a story first.</h1><p class="lede">Its cards are laid out here, ready to rearrange.</p><button class="go big" id="noStoryGo">Find my story</button></div>
+    <div id="work">
+      <div class="dock">
+        <h1>Your carousel</h1><span id="count" class="muted" role="status"></span><span id="sampleNote" class="note" hidden>Sample person</span>
+        <span class="tip">Drag to reorder. Click a card to edit it.</span>
+        <button class="link" id="backBtn" hidden>Bring back my last version</button>
+        <span class="right"><select id="themeSwitch" aria-label="Style"></select><select id="variantSwitch" aria-label="Palette"></select><button class="go" id="finishBtn">Finish</button></span>
       </div>
-      <div class="side">
-        <h1 id="deckTitle">Ready.</h1>
-        <p id="sampleNote" class="note" hidden>Showing the sample story. Add your own data in section 2.</p>
-        <div class="fields one">
-          <label>Style<select id="themeSwitch"></select></label>
-          <label id="variantWrap">Palette<select id="variantSwitch"></select></label>
-        </div>
-        <button class="go wide" id="pdf">Download PDF</button>
-        <p id="pdfMsg" class="msg" role="status"></p>
-        <h2 class="kit">Posting kit</h2>
-        <div class="fold" aria-label="How the start of your post looks in the feed"><span class="fold-label">In the feed</span><p id="foldText"></p></div>
-        <label>Caption<textarea id="caption" rows="7"></textarea></label>
-        <div class="row"><button class="btn" data-copy="caption">Copy caption</button><button class="btn" id="copyAll">Copy caption + hashtags</button></div>
-        <label>Document title <span class="muted">shown on the carousel in the feed</span><input id="docTitle" maxlength="90"></label>
-        <button class="btn" data-copy="docTitle">Copy title</button>
-        <label>Hashtags<input id="tags" placeholder="ProductManagement BuildInPublic"></label>
-        <details class="tips" open><summary>Posting it</summary>
-          <ol>
-            <li>On LinkedIn, start a post and choose <i>Add a document</i>.</li>
-            <li>Upload the PDF and paste the document title.</li>
-            <li>Paste the caption. <span id="whenToPost">Post when your audience is around.</span></li>
-            <li>Stay for the first hour and answer comments. Replies count more than likes.</li>
-          </ol>
-        </details>
-      </div>
+      <p id="workMsg" class="msg" role="status"></p>
+      <div id="stage"><div id="tray"></div><svg id="wires" aria-hidden="true"></svg><button class="btn" id="own">Add your own project</button></div>
     </div>
   </section>
 </main>
+
+<dialog id="edit" aria-labelledby="editT">
+  <form method="dialog">
+    <div id="big"><span class="pic"></span></div>
+    <div class="side"><h2 id="editT">Edit card</h2><div id="fields"></div><p class="small" id="warn" role="status"></p>
+      <div class="row"><button class="go" value="ok">Done</button><button class="btn" type="button" id="takeOut">Take it out</button></div></div>
+  </form>
+</dialog>
+<dialog id="finish" aria-labelledby="finishT">
+  <div class="finishTop"><h2 id="finishT">Ready to post</h2><button class="btn" data-close>Back to the cards</button></div>
+  <button class="go wide" id="pdf">Download the PDF</button>
+  <p id="pdfMsg" class="msg" role="status"></p>
+  <label>Caption<textarea id="caption" rows="9" maxlength="3000"></textarea></label>
+  <p class="small muted" id="captionsFrom">Start from: <span id="captions"></span></p>
+  <div class="fold" aria-label="How the start of your post looks in the feed"><span class="fold-label">What people see first</span><p id="foldText"></p></div>
+  <label>Hashtags<input id="tags" placeholder="ProductManagement BuildInPublic"></label>
+  <button class="btn" id="copyAll">Copy caption and hashtags</button>
+  <label>Document title <span class="muted">shown on the carousel in the feed</span><input id="docTitle" maxlength="90"></label>
+  <button class="btn" data-copy="docTitle">Copy title</button>
+  <details class="tips"><summary>How to post it</summary>
+    <ol>
+      <li>On LinkedIn, start a post and choose <i>Add a document</i>.</li>
+      <li>Upload the PDF and paste the document title.</li>
+      <li>Paste the caption. <span id="whenToPost">Post when your audience is around.</span></li>
+      <li>Stay for the first hour and answer comments. Replies count more than likes.</li>
+    </ol>
+  </details>
+</dialog>
+<dialog id="helpBox" aria-labelledby="helpTitle">
+  <h2 id="helpTitle">Get your LinkedIn export</h2>
+  <ol>
+    <li>On LinkedIn, open <b>Me → Settings &amp; Privacy → Data privacy</b>.</li>
+    <li>Choose <b>Get a copy of your data</b>, then the larger archive.</li>
+    <li>LinkedIn emails you a .zip, usually within a day. Drop it here.</li>
+  </ol>
+  <div class="row"><a class="go" href="https://www.linkedin.com/mypreferences/d/download-my-data" target="_blank" rel="noopener noreferrer">Open LinkedIn</a><button class="btn" data-close>Close</button></div>
+</dialog>
+<dialog id="aiBox" aria-labelledby="aiTitle">
+  <h2 id="aiTitle">Let your AI sum up your year</h2>
+  <ol>
+    <li>Copy this question into the AI you use most, like ChatGPT or Claude.<br><button class="btn" id="copyAsk">Copy the question</button></li>
+    <li><label for="notes">Paste its answer here. Change or delete anything you like.</label><textarea id="notes" rows="6"></textarea></li>
+  </ol>
+  <div class="row"><button class="go" data-close>Done</button></div>
+</dialog>
+<dialog id="gitBox" aria-labelledby="gitTitle">
+  <h2 id="gitTitle">Add GitHub</h2>
+  <p>Counts the public repositories you made this year. No repository names are used.</p>
+  <label>GitHub username<input id="gitUser" autocomplete="off" spellcheck="false"></label>
+  <p id="gitMsg" class="msg" role="status"></p>
+  <div class="row"><button class="go" id="gitGo">Count them</button><button class="btn" data-close>Close</button></div>
+</dialog>
+<dialog id="reachBox" aria-labelledby="reachTitle">
+  <h2 id="reachTitle">Add impressions</h2>
+  <ol>
+    <li>On LinkedIn, open <b>Me → Posts &amp; Activity</b>, then your post analytics.</li>
+    <li>Set the range to the whole year and choose <b>Export</b>.</li>
+  </ol>
+  <div class="row"><label class="go pick">Choose the .xlsx<input id="xlsx" type="file" accept=".xlsx" class="vh"></label><button class="btn" data-close>Close</button></div>
+</dialog>
+<dialog id="seeBox" aria-labelledby="seeTitle">
+  <h2 id="seeTitle">What your LLM will see</h2>
+  <p>Your numbers, anything you added, and what is ticked here. Never your connections’ names, messages or contact details.</p>
+  <label class="check"><input type="checkbox" data-opt="includePosts" checked><span>First line of each post</span></label>
+  <label class="check"><input type="checkbox" data-opt="includeCompanies" checked><span>Companies of new connections</span></label>
+  <label class="check"><input type="checkbox" data-opt="includeName" checked><span>First name and headline</span></label>
+  <details class="brief"><summary>Show the exact text <span id="briefSize" class="muted"></span></summary><pre id="brief"></pre><p class="small muted">Read from: <span id="found"></span></p></details>
+  <div class="row"><button class="go" data-close>Done</button></div>
+</dialog>
+<dialog id="filesBox" aria-labelledby="filesTitle">
+  <h2 id="filesTitle">Your files</h2>
+  <ul id="fileList" class="files"></ul>
+  <div class="row"><label class="btn pick">Add files<input id="zip2" type="file" accept=".zip,.csv,.xlsx" multiple class="vh"></label><label class="btn pick">Add a folder<input id="folder" type="file" webkitdirectory class="vh"></label><button class="btn" id="startOver">Start over</button><button class="go" data-close>Done</button></div>
+</dialog>
 <script type="module" src="/app/app.js"></script>
 </body>
 </html>

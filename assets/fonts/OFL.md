@@ -6,14 +6,12 @@ Downloaded from Google Fonts by `tools/fetch-fonts.mjs` (latin and latin-ext sub
 - Archivo Black
 - Big Shoulders Display
 - EB Garamond
-- IBM Plex Mono
 - Instrument Serif
 - Inter Tight
 - JetBrains Mono
-- Silkscreen
+- Newsreader
 - Space Grotesk
 - Space Mono
-- VT323
 
 Copyright notices for each family are in the family's repository on github.com/google/fonts (ofl/<family>/OFL.txt). License text:
 

@@ -4,8 +4,10 @@
 //
 // Add your own: give it an id, a one-line pitch, when it fits, and the slides that tell it best.
 
+import { CRAFT } from './copy.mjs';
+
 export const SCENE_TYPES = ['cover', 'reach', 'posts', 'rhythm', 'topPost', 'network', 'builder',
-  'conversation', 'generosity', 'outreach', 'learning', 'curiosity', 'events', 'milestone', 'closing'];
+  'conversation', 'generosity', 'outreach', 'learning', 'curiosity', 'events', 'milestone', 'projects', 'closing'];
 
 // What the brief has to contain for a shape to make sense. The model only sees shapes its numbers support.
 const now = (b) => b.thisYear ?? {}, then = (b) => b.lastYearForComparison ?? {}, pat = (b) => b.patterns ?? {};
@@ -75,13 +77,15 @@ export const GOALS = {
 export const supportedArchetypes = (brief) => ARCHETYPES.filter((a) => { try { return a.supports(brief); } catch { return false; } });
 
 const str = { type: 'string' }, strs = { type: 'array', items: str };
+const list = (...keys) => ({ type: 'array', items: { type: 'object', additionalProperties: false, required: keys, properties: Object.fromEntries(keys.map((k) => [k, str])) } });
 const OPTION = {
   type: 'object', additionalProperties: false,
-  required: ['archetype', 'title', 'kicker', 'chapters', 'deck', 'hook', 'caption', 'cta', 'documentTitle', 'hashtags', 'factsUsed', 'why'],
+  required: ['archetype', 'title', 'kicker', 'chapters', 'deck', 'projects', 'lines', 'hook', 'caption', 'cta', 'documentTitle', 'hashtags', 'factsUsed', 'why'],
   properties: {
     archetype: { type: 'string', enum: ARCHETYPES.map((a) => a.id) },
     title: str, kicker: str, chapters: strs,
     deck: { type: 'array', items: { type: 'string', enum: SCENE_TYPES } },
+    projects: list('name', 'what', 'proof'), lines: list('slide', 'line'),
     hook: str, caption: str, cta: str, documentTitle: str, hashtags: strs, factsUsed: strs, why: str,
   },
 };
@@ -93,6 +97,9 @@ export const SCHEMA = {
   },
 };
 
+// The extra sources the builder slide can draw. Short texts help the story but are not a slide of their own.
+export const buildCounts = (x) => ['githubRepos', 'websitesShipped', 'aiConversations'].filter((k) => x?.[k] > 0);
+
 // Which slides each kind of data unlocks. The model may only use slides the brief can fill.
 function availableSlides(b) {
   const n = now(b), p = pat(b), ok = ['cover', 'posts', 'closing'];
@@ -100,7 +107,7 @@ function availableSlides(b) {
   if (b.topPost?.impressions) ok.push('topPost');
   if (b.numbers?.busiestHour) ok.push('rhythm');
   if (n.newConnections) ok.push('network');
-  if (b.careerEvents?.length || b.extraSources) ok.push('builder');
+  if (b.careerEvents?.length || buildCounts(b.extraSources).length) ok.push('builder');
   if (n.comments) ok.push('conversation');
   if (n.reactionsGiven || n.endorsementsGiven) ok.push('generosity');
   if (n.invitationsSent) ok.push('outreach');
@@ -108,6 +115,7 @@ function availableSlides(b) {
   if (n.itemsSaved || n.companiesFollowed || n.peopleFollowed) ok.push('curiosity');
   if (n.events) ok.push('events');
   if (p.connectionsMilestone) ok.push('milestone');
+  if (b.notesFromYou) ok.push('projects');
   return SCENE_TYPES.filter((s) => ok.includes(s));
 }
 
@@ -125,9 +133,12 @@ Work through these roles in order before you answer:
 1. Analyst. Read "highlights" first; they are already ranked by how surprising they are. Pick the five facts a reader would find most surprising. Surprising beats big.
 2. Brand strategist. From the goal, the headline and the post openings, decide who should read this post and the one sentence they should remember about this person.
 3. Story editor. Choose ${count === 1 ? 'one story shape' : `${count} different story shapes`} from the list below that these facts genuinely support. Shapes that serve the goal are listed first.
-4. Copywriter. Write the cover title, kicker, chapters and caption in the person's own voice, which you can hear in their post openings.
+4. Copywriter. Write the cover title, kicker, chapters and caption in the person's own voice, which you can hear in their post openings. Follow "How the copywriter works" below.
 5. LinkedIn SEO. Use the person's real topic words (headline, endorsed skills, post themes) in the first lines of the caption and in the document title.
-6. Fact checker. Check every number you wrote against the brief. Remove any that is not there, word for word.
+6. Stranger. Read only the slides, as someone who has never met this person or heard of their projects. Every name needs to say what it is, and every number why it matters, in plain words. Explain with fewer words, not more.
+7. Fact checker. Check every number you wrote against the brief. Remove any that is not there, word for word.
+
+${CRAFT}
 
 Story shapes the numbers support (id, name: pitch. Fits when):
 ${shapes.map((a) => `- ${a.id} (${a.name}): ${a.pitch} Fits when: ${a.fits}.`).join('\n')}
@@ -141,9 +152,11 @@ Return JSON with:
 - analysis.topFacts: the five facts you picked, copied from the brief. analysis.audience: who should read the post, in one line. analysis.remember: the one sentence they should remember.
 - options: exactly ${count}, each on a different shape, each with:
   - title: the cover line, at most 8 words, as the person ("The year I ...") or a sharp label. No hashtags, no emoji.
-  - kicker: one sentence under the title, at most 16 words.
+  - kicker: one sentence under the title, at most 16 words. It tells a stranger what the story is about.
   - chapters: exactly three lines for the closing slide, at most 7 words each, each a concrete fact from the brief.
-  - deck: 4 to 7 slides from the list above that tell this story best.
+  - deck: 4 to 7 slides from the list above that tell this story best. "projects" becomes one slide per project.
+  - projects: up to three things from notesFromYou that carry this story, or an empty list. name: at most 2 words. what: what it does for whom, at most 16 words, no jargon, for someone who has never heard of it. proof: where it was made or what came of it, at most 8 words.
+  - lines: for each slide with a number (not cover, projects or closing), { slide, line }: one line of at most 12 words that says what the number meant for this story.
   - hook: the caption's first line, at most 140 characters. It must work alone, because LinkedIn cuts the post after it with "...see more". Lead with the most surprising fact or a tension.
   - caption: the full post text, 60 to 140 words, first person, starting with the hook. Short lines with line breaks. The call to action comes last. No hashtags inside the text.
   - cta: the call to action line, as used in the caption.
@@ -154,6 +167,9 @@ Return JSON with:
   const user = `Here is my brief for ${brief.year}:\n\n${JSON.stringify(brief, null, 2)}\n\nReply with JSON only, matching this schema:\n${JSON.stringify(SCHEMA)}`;
   return { system, user };
 }
+
+// The prompt as a file, for a coding agent to answer.
+export const promptFile = ({ system, user }) => `<!-- Generated by linkedinwrapped. Answer with JSON only and save it as story-options.json next to this file -->\n\n# System\n\n${system}\n\n# User\n\n${user}\n`;
 
 const clip = (v, n) => String(v ?? '').trim().slice(0, n);
 // Whatever came back (a well-behaved API, a local model, a pasted chat answer), make it safe to render.
@@ -174,6 +190,8 @@ export function cleanReply(raw) {
       kicker: clip(o.kicker, 160),
       chapters: (o.chapters ?? []).map(String).slice(0, 3),
       deck: ['cover', ...new Set(deck.filter((d) => d !== 'cover' && d !== 'closing')), 'closing'],
+      projects: (o.projects ?? []).map((p) => ({ name: clip(p?.name, 24), what: clip(p?.what, 130), proof: clip(p?.proof, 70) })).filter((p) => p.name && p.what).slice(0, 3),
+      lines: (o.lines ?? []).map((l) => ({ slide: String(l?.slide), line: clip(l?.line, 110) })).filter((l) => l.line && SCENE_TYPES.includes(l.slide)),
       hook: clip(o.hook || caption.split('\n')[0], 220),
       caption,
       cta: clip(o.cta, 240),
@@ -199,7 +217,7 @@ export function factCheck(option, brief) {
   const known = new Set();
   JSON.stringify(brief).replace(/\d[\d,]*(\.\d+)?/g, (t) => { known.add(toNum(t)); return t; });
   const okNum = (v) => known.has(v) || v === brief.year || v === brief.year - 1 || [...known].some((k) => v >= 1000 && Math.abs(k - v) / v < 0.01);
-  const text = [option.title, option.kicker, ...(option.chapters ?? []), option.hook, option.caption, option.documentTitle].join(' ');
+  const text = [option.title, option.kicker, ...(option.chapters ?? []), ...(option.projects ?? []).flatMap((p) => [p.name, p.what, p.proof]), ...(option.lines ?? []).map((l) => l.line), option.hook, option.caption, option.documentTitle].join(' ');
   const bad = new Set();
   for (const t of text.match(/\d[\d,]*(\.\d+)?(\s?[kKmM](?![a-zA-Z]))?/g) ?? []) {
     const v = toNum(t.replace(/\s/g, ''));
@@ -215,7 +233,7 @@ export function mergeStory(facts, option, { extra = {}, name } = {}) {
   return {
     ...rest,
     person: { ...rest.person, name: name || rest.person?.name || '' },
-    arc: { title: option.title, kicker: option.kicker, chapters: option.chapters, archetype: option.archetype },
+    arc: { title: option.title, kicker: option.kicker, chapters: option.chapters, archetype: option.archetype, projects: option.projects ?? [], lines: Object.fromEntries((option.lines ?? []).map((l) => [l.slide, l.line])) },
     caption: option.caption,
     post: { hook: option.hook, cta: option.cta, documentTitle: option.documentTitle, hashtags: option.hashtags ?? [] },
     deck: option.deck,

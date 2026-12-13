@@ -1,0 +1,83 @@
+/* The Carousel step: a dotted workspace, one line of cards, a tray, and a Finish panel. Tokens come from style.css. */
+body {
+  --soft: #626877; --canvas: #F7F8FA; --dot: #C3C9D6;
+  --lift: 0 0 0 1px rgb(20 24 40 / .06), 0 1px 2px rgb(20 24 40 / .06), 0 8px 24px rgb(20 24 40 / .09);
+  --lift-up: 0 0 0 1px rgb(20 24 40 / .06), 0 6px 12px rgb(20 24 40 / .1), 0 24px 56px rgb(20 24 40 / .22);
+}
+
+/* The side panel steps back to a strip, so the cards get the room. */
+body.building { --rail: 76px; background: radial-gradient(circle, var(--dot) 1.1px, transparent 1.7px) 0 0 / 22px 22px var(--canvas); }
+.building main { max-width: none; padding: 16px 20px 60px; }
+@media (min-width: 961px) {
+  .building .rail { padding: 24px 8px; align-items: stretch; }
+  .building .rail .name, .building .local { display: none; }
+  .building #rail button { flex-direction: column; align-items: center; gap: 2px; padding: 12px 0; border-radius: 10px; }
+  .building #rail .n { width: auto; }
+  .building #rail .t { font-size: 11px; }
+  .building #rail .done::after { display: none; }
+}
+
+.dock { position: sticky; top: 12px; z-index: 30; display: flex; align-items: center; gap: 8px 14px; flex-wrap: wrap; padding: 10px 10px 10px 20px; border-radius: 16px; background: rgb(255 255 255 / .94); box-shadow: var(--lift); }
+.dock h1 { font-size: 17px; font-weight: 700; letter-spacing: -.01em; line-height: 1.2; }
+.dock .muted, .dock .tip { color: var(--soft); font-size: 14px; }
+.dock .tip { margin-left: 8px; }
+.dock .note { padding: 4px 10px; border-radius: 99px; background: var(--tint); font-size: 13px; font-weight: 600; }
+.dock .link { padding: 6px 0; font-size: 14px; }
+.dock .right { display: flex; gap: 8px; margin-left: auto; }
+.dock select, .dock .go { min-height: 42px; border-radius: 10px; font-size: 14px; }
+.dock select { border-color: var(--hair); font-weight: 600; }
+.dock .go { border-color: transparent; padding: 8px 22px; }
+.space > #work > .msg { min-height: 12px; padding: 4px 20px 0; }
+
+#stage { position: relative; }
+#wires { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+#tray { position: absolute; border-radius: 20px; background: #FFF; box-shadow: var(--lift); transition: top .3s ease-out, height .3s ease-out; }
+.tag { position: absolute; margin: 0; font-size: 14px; font-weight: 600; letter-spacing: 0; color: var(--soft); }
+#own { position: absolute; z-index: 2; min-height: 36px; padding: 6px 14px; border-color: var(--hair); border-radius: 10px; font-size: 14px; }
+
+.node { position: absolute; left: 0; top: 0; width: 200px; height: 250px; transform-origin: 0 0; will-change: transform; }
+.node.drag { z-index: 20; }
+.face { all: unset; box-sizing: border-box; position: relative; display: block; width: 100%; height: 100%; cursor: pointer; border-radius: 12px; box-shadow: var(--lift); transition: box-shadow .15s ease-out; -webkit-touch-callout: none; user-select: none; }
+.face:hover, .drag .face { box-shadow: var(--lift-up); }
+.can .face { cursor: grab; } .drag .face { cursor: grabbing; }
+.face:focus-visible { outline: 3px solid var(--wire); outline-offset: 4px; }
+/* A card is a live slide, scaled down. */
+.pic { position: absolute; inset: 0; display: block; overflow: hidden; border-radius: 12px; background: #ECEEF3; }
+.pic iframe { position: absolute; left: 0; top: 0; width: 1080px; height: 1350px; border: 0; transform: scale(.18519); transform-origin: 0 0; pointer-events: none; }
+/* The ports the wire plugs into */
+.in .face::before, .in .face::after { content: ''; position: absolute; z-index: 1; top: 50%; width: 10px; height: 10px; margin-top: -5px; border-radius: 50%; background: var(--wire); box-shadow: 0 0 0 3px var(--canvas); }
+.in .face::before { left: -5px; } .in .face::after { right: -5px; }
+.first .face::before, .last .face::after { display: none; }
+.fix { position: absolute; left: 10px; right: 10px; bottom: 10px; z-index: 2; padding: 5px 8px; border-radius: 8px; background: #B3261E; color: #FFF; font-weight: 700; font-size: 18px; text-align: center; }
+.x { all: unset; position: absolute; right: -13px; top: -13px; z-index: 3; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #FFF; color: var(--ink); box-shadow: var(--lift); cursor: pointer; opacity: 0; transition: opacity .12s ease-out; }
+.x svg { width: 12px; height: 12px; }
+.node:hover .x, .node:focus-within .x { opacity: 1; } .drag .x { opacity: 0 !important; }
+.x:hover { background: var(--ink); color: #FFF; }
+.x:focus-visible { opacity: 1; outline: 3px solid var(--wire); outline-offset: 2px; }
+@media (hover: none) { .x { opacity: 1; width: 44px; height: 44px; right: -18px; top: -18px; } .x svg { width: 15px; height: 15px; } }
+
+/* Panels that open over the workspace */
+#edit, #finish { border: 0; border-radius: 20px; box-shadow: 0 30px 90px rgb(20 24 40 / .25); }
+#edit::backdrop, #finish::backdrop { background: rgb(240 242 247 / .78); backdrop-filter: blur(8px); }
+#edit :is(input, textarea, .go, .btn), #finish :is(input, textarea, .go, .btn, .fold) { border-radius: 10px; border-color: #B9BEC9; }
+#edit .go, #finish .go { border-color: transparent; }
+#edit { width: min(960px, 94vw); max-height: 94vh; padding: 28px; }
+#edit form { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 32px; align-items: start; }
+#big { position: relative; aspect-ratio: 4 / 5; container-type: inline-size; }
+#big .pic iframe { transform: scale(calc(100cqw / 1080px)); }
+#fields { display: grid; gap: 14px; margin-top: 18px; }
+#fields textarea { margin: 0; resize: none; }
+#warn { margin: 14px 0 0; color: var(--err); font-weight: 600; }
+#warn:empty { display: none; }
+#finish { width: min(560px, 100vw); height: 100dvh; max-height: 100dvh; margin: 0 0 0 auto; padding: 24px 28px 40px; border-radius: 20px 0 0 20px; }
+.finishTop { display: flex; justify-content: space-between; align-items: center; gap: 12px; } .finishTop h2 { margin: 0; }
+#finish label { margin-top: 18px; } #finish label + .btn { margin-top: 10px; }
+#finish .fold + label { margin-top: 18px; }
+#captionsFrom { margin: 8px 0 14px; } #captions { display: inline-flex; flex-wrap: wrap; gap: 0 16px; } #captions .link { padding: 4px 0; color: var(--ink); }
+
+@media (max-width: 960px) { .building main { padding: 12px 12px 48px; } .dock .tip { order: 5; flex-basis: 100%; margin: 0; } }
+@media (max-width: 700px) {
+  .dock { position: static; padding: 14px; } .dock .right { flex-basis: 100%; margin: 0; } .dock select { flex: 1; min-width: 0; }
+  #edit { padding: 18px; } #edit form { grid-template-columns: 1fr; gap: 18px; } #big { width: 56%; margin: 0 auto; }
+  #finish { border-radius: 0; padding: 18px; }
+}

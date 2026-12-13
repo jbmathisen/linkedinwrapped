@@ -6,21 +6,28 @@ Turn **your own LinkedIn data export** into a Wrapped-style carousel: a 1080×13
 - **Bring your own LLM:** Claude, OpenAI, a local model (Ollama, LM Studio), your coding agent, or copy-paste into any chat.
 - **No dependencies:** Node 20+ and Chrome or Edge. Nothing to `npm install`.
 
-![Six styles](docs/screenshots/styles-overview.jpg)
+![Four styles, six cards each](docs/screenshots/styles-overview.jpg)
 
 ## Start
 
-The easiest way is to ask your coding agent (Claude Code, Codex, Cursor, …). Either:
+Open your coding agent (Claude Code, Codex, Cursor, …) and say:
 
-> Look at github.com/jbmathisen/linkedinwrapped. Here is my LinkedIn data: `C:\Users\me\Downloads\linkedin-export`. Make something nice.
+> I want to make a LinkedIn Wrapped with github.com/jbmathisen/linkedinwrapped
 
-or, to change it into your own thing:
+The rest is a conversation:
 
-> Look at github.com/jbmathisen/linkedinwrapped. I want to build my own version of it.
+1. **It asks for your data and a look.** You say where your LinkedIn export is and pick one of four looks.
+2. **It offers to add what LinkedIn doesn't know.** It can count your GitHub year, or sum up what it remembers about you. You approve the summary before it's used.
+3. **It pitches three stories** your numbers support. You pick one, or change it.
+4. **You get the PDF and the caption**, ready to post.
 
-The agent follows [AGENTS.md](AGENTS.md): it sets the app up, hands your export to it without opening the files itself, and opens the onboarding page in your browser with your data already loaded. It can also write your story, with no API key.
+![The four main looks](docs/screenshots/style-picker.jpg)
 
-Or do it yourself:
+The agent follows [AGENTS.md](AGENTS.md). It hands your export to a small local program instead of opening the files itself. Want to change the project instead? Say "I want to build my own version of it".
+
+### Prefer to click?
+
+There is a web page with the same steps:
 
 ```bash
 git clone https://github.com/jbmathisen/linkedinwrapped.git
@@ -28,23 +35,23 @@ cd linkedinwrapped
 npm start
 ```
 
-`npm start` opens **http://localhost:4321**. To load your export straight away, run `npm start -- --data path/to/your/export` (a folder, the zip, or the files). To look around first, use **Try the sample data** in step 02, or open http://localhost:4321/#demo-5.
+`npm start` opens **http://localhost:4321**. To load your export straight away, run `npm start -- --data path/to/your/export` (a folder, the zip, or the files). To look around first, use **Try it with sample data** on the first page, or open http://localhost:4321/#demo-5.
 
-## How it works
+## The web page, step by step
 
 | | Step | What happens |
 |---|---|---|
-| 01 | **Style** | Pick one of six looks. You can switch at the end. |
-| 02 | **Data** | Drop your export zip, a folder, or the CSVs. Add the Creator Analytics `.xlsx` for impressions. You can also add what LinkedIn doesn't know: GitHub repos, sites shipped, AI conversations, notes. |
-| 03 | **Review** | See every number we found, and the exact brief your LLM will get. Toggle off anything you'd rather not share. |
-| 04 | **Story** | Say what the post is for and what to leave out. Your LLM works through your year as a small team (analyst, brand strategist, story editor, copywriter, LinkedIn SEO, fact checker) and pitches three stories your numbers support. Any number not in your data is flagged. Pick one, then edit the title, chapters, slides and caption. |
-| 05 | **Carousel** | Preview it slide by slide, try other styles, download the PDF. The posting kit shows how your first lines look before "…see more", with a document title and hashtags to copy. |
+| 01 | **Data** | Drop your export zip or folder. No export yet? The page tells you how to get one, or you can try the sample. |
+| 02 | **Numbers** | See every number we found. Optional: paste a summary of your year from your own AI, add GitHub, add impressions. |
+| 03 | **Story** | Say what the post is for and what to leave out. Your LLM works through your year as a small team (analyst, brand strategist, story editor, copywriter, LinkedIn SEO, fact checker) and pitches three stories your numbers support. Any number not in your data is flagged. Pick the one that feels right. |
+| 04 | **Style** | Pick a look. You can still switch it in the next step. |
+| 05 | **Carousel** | Your story is laid out as a line of cards. Drag to reorder, click to edit, and add cards from the other stories or a project of your own. **Finish** gives you the PDF, the caption, hashtags and a document title. |
 
-| Pick a style | Check your numbers |
+| Add your data | Check your numbers |
 |---|---|
-| ![Step 1](docs/screenshots/app-1.jpg) | ![Step 3](docs/screenshots/app-3.jpg) |
+| ![Step 1](docs/screenshots/app-1.jpg) | ![Step 2](docs/screenshots/app-2.jpg) |
 | **Find the story** | **Get the carousel** |
-| ![Step 4](docs/screenshots/app-4.jpg) | ![Step 5](docs/screenshots/app-5.jpg) |
+| ![Step 3](docs/screenshots/app-3.jpg) | ![Step 5](docs/screenshots/app-5.jpg) |
 
 ## Get your data
 
@@ -68,7 +75,8 @@ Some limits to know about:
 
 - The export is read by `server.mjs` on `127.0.0.1`. The server refuses requests addressed to other hosts or coming from other websites.
 - Parsed results live in memory and in `data/`. Rendered decks go to `output/`. Both are git-ignored, along with `*.zip`, `*.csv` and `*.xlsx` outside `examples/`.
-- **The only thing that leaves your machine** is the brief from step 03, and only to the LLM you pick. It contains your numbers, the first line of your own posts, career events, endorsed skills, the companies of your new connections (counts only), and your first name. Each part except the numbers can be switched off.
+- **The only thing that leaves your machine** is the brief from step 02, and only to the LLM you pick. It contains your numbers, the first line of your own posts, career events, endorsed skills, the companies of your new connections (counts only), and your first name. Each part except the numbers can be switched off.
+- **Only if you ask for it:** GitHub is contacted to count your repositories, and a summary from your AI is added. Both become part of the brief.
 - **Never sent:** connection names, messages, emails, phone numbers, addresses.
 - **Numbers come from the parser, not the model.** The LLM writes words. A story can miss the tone, but it can't change a figure.
 - API keys are used for the one request and never saved. You can also set `ANTHROPIC_API_KEY` or `OPENAI_API_KEY` before `npm start`.
@@ -94,16 +102,14 @@ Goals: celebrate, thank people, open doors, grow an audience, reflect honestly, 
 
 ## Styles
 
-| Style | Palettes | Preview |
+| Style | Palettes | What it looks like |
 |---|---|---|
-| Swiss spray | – | grainy gradients, Swiss type |
-| Data poetry | – | ink marks on paper, one per post |
-| Body heat | ultra, noctiluca, negative | thermal camera; your weekly reach melts the type |
-| Spray | ember, lagoon, ultraviolet, citrus | blurred colour fields, huge numbers |
-| Riso color block | – | two-ink riso print |
-| Dither | mac, cobalt, phosphor | 1-bit antiquity under retro OS windows |
+| Dither | cobalt, acid, mac, phosphor | big bold type over one-bit sculpture, or your numbers drawn in the same dots |
+| Data poetry | – | bold serif on paper; every mark is something counted |
+| Swiss spray | – | heavy grotesk, sprayed colour that bleeds from card to card |
+| Horizon | clay, tide, moss, iris | your year of posts as one glowing edge through every card |
 
-![Dither](docs/screenshots/dither-proposal.jpg)
+Backup library: Body heat (ultra, noctiluca, negative), Riso color block, Spray (ember, lagoon, ultraviolet, citrus). Every style in `src/themes/` can be used; `MAIN` in `src/core/deck.mjs` sets which come first.
 
 ## Command line
 

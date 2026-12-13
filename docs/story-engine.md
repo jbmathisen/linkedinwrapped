@@ -6,7 +6,7 @@ Status: built. Parser signals and highlights are in `src/parse/linkedin.mjs`, sh
 
 ## 0. One year only
 
-Every finding is about one calendar year: the year chosen in step 3, by default the latest one in the export (2026). The parser keeps only rows dated 1 January to 31 December of that year.
+Every finding is about one calendar year: the year chosen in step 2, by default the latest one in the export (2026). The parser keeps only rows dated 1 January to 31 December of that year.
 
 - **Last year as a baseline, nothing older.** A finding may compare with the year before in one figure ("2.4× more posts than in 2025"), but the story is always about this year. No multi-year trend lines, no "years on LinkedIn".
 - **Undated data is context, not a finding.** Skills, Languages, Causes, Education and the profile summary have no year, so they never become a slide fact. The headline and the skills endorsed this year can still give the copywriter topic words.
@@ -55,7 +55,7 @@ Two engineering notes:
 
 ## 3. A goal before a tone
 
-Today the user picks a tone. A marketer starts from what the post is for. Add one question in step 4, "What should this post do for you?":
+Today the user picks a tone. A marketer starts from what the post is for. Add one question in the Story step, "What should this post do for you?":
 
 | Goal | Shapes it favours | Call to action |
 |---|---|---|
@@ -85,7 +85,7 @@ Ten exist today. These ten come from the new signals; each has a hook formula a 
 | **Milestone Year** | a round number crossed during the year | "The year I passed 2,000" | cover, milestone, network, closing |
 | **The Honest Year** | flat or falling numbers against last year | "Not my loudest year" | cover, rhythm, posts, closing |
 
-Some need new slide types (`conversation`, `generosity`, `outreach`, `learning`, `curiosity`, `events`, `milestone`). They can start as variations of the generic `stat` scene, so all six styles support them on day one.
+Some need new slide types (`conversation`, `generosity`, `outreach`, `learning`, `curiosity`, `events`, `milestone`). They can start as variations of the generic `stat` scene, so all styles support them on day one.
 
 ## 5. The story room: roles for the user's LLM
 

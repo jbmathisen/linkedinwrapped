@@ -1,121 +1,96 @@
-// Dither: public-domain antiquity, 1-bit Atkinson dithered, under retro OS windows.
-// Backgrounds are black/white PNGs recolored per palette with an SVG filter; charts are filled
-// with dither patterns instead of flat tones, so data and image share one pixel grammar.
-import { esc, num, k, W, H } from '../core/util.mjs';
+// Dither: big type straight on the colour, one-bit pictures bleeding off the page below it.
+// Photos are black/white PNGs recoloured per palette; counts are drawn in the same dots (elements/dots.mjs).
+import { esc, fitLines, once, W, H } from '../core/util.mjs';
 import { bg } from '../core/assets.mjs';
-import { box } from '../elements/type.mjs';
+import { dither, balls, pillars } from '../elements/dots.mjs';
 
-const SERIF = "'EB Garamond', serif", PIXEL = "'VT323', monospace", UI = "'Silkscreen', monospace";
+const M = 64;
+// Average letter widths in em, so a name or number runs from margin to margin.
+const FACES = {
+  serif: { family: "'EB Garamond', serif", weight: 800, ls: '-.025em', lh: 0.92, em: (c) => (/[.,:'iIl ]/.test(c) ? 0.3 : /[mwMW]/.test(c) ? 0.9 : /[A-Z+]/.test(c) ? 0.68 : 0.54) },
+  grotesk: { family: "'Space Grotesk', sans-serif", weight: 700, ls: '-.045em', lh: 0.96, em: (c) => (/[.,:'iIl ]/.test(c) ? 0.27 : /[rtfj1]/.test(c) ? 0.4 : /[mwMW]/.test(c) ? 0.85 : /[A-Z+]/.test(c) ? 0.63 : 0.57) },
+};
+const fit = (t, text, max) => Math.min(max, Math.floor((W - 2 * M) / [...String(text)].reduce((s, c) => s + FACES[t.face].em(c), 0)));
+const title = (t, text, max, lines) => fitLines(text, { max, lines, width: W - 2 * M, em: (c) => FACES[t.face].em(c) * (t.face === 'serif' ? 0.9 : 0.96) });
 const ch = (hex, i) => (parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16) / 255).toFixed(3);
 
-// 1-bit plate: black -> t.dark, white -> t.light.
-const plate = (id, t, p, { transform = '' } = {}) => `<svg class="fill" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
-  <filter id="${p}duo" color-interpolation-filters="sRGB"><feComponentTransfer>${[0, 1, 2].map((i) => `<feFunc${'RGB'[i]} type="table" tableValues="${ch(t.dark, i)} ${ch(t.light, i)}"/>`).join('')}</feComponentTransfer></filter>
-  <image href="${bg(id)}" width="${W}" height="${H}" preserveAspectRatio="xMidYMid slice" style="image-rendering:pixelated" filter="url(#${p}duo)" transform="${transform}"/></svg>`;
+// A dithered photo. It lives in the space the text leaves over, so the two can never meet.
+// ink: where the subject starts in the picture. It begins GAP under the text, or lower if it would otherwise end before the card does.
+const GAP = 44;
+// Only the dots are painted, light ones on a colour card and dark ones on paper. The card shows through, so there is no seam and no letter is cut.
+const photo = (id, t, n, paper, { ink = 0, x = 0, s = 1, cut = 0 } = {}) => `<svg class="photo" style="top:max(${GAP - ink * s}px, calc(100% - ${H * s}px))" width="${W}" height="${H * s}" viewBox="0 0 ${W} ${H * s}">
+  <filter id="duo${n}" color-interpolation-filters="sRGB"><feColorMatrix values="${[0, 1, 2].map((i) => `0 0 0 0 ${ch(paper ? t.dark : t.light, i)}`).join(' ')} ${paper ? '-1 0 0 1 0' : '1 0 0 0 0'}"/></filter>
+  <image href="${bg(id)}" x="${x}" y="0" width="${W * s}" height="${H * s}" style="image-rendering:pixelated${cut || s < 1 ? `;clip-path:inset(${cut}px ${s < 1 ? 4 : 0}px 0)` : ''}" filter="url(#duo${n})"/></svg>`;
 
-// Dither fills, 0 = paper .. 4 = solid ink.
-const dpat = (lvl, t) => [
-  `background:${t.light}`,
-  `background:radial-gradient(${t.dark} 1px, ${t.light} 1.4px) 0 0/5px 5px`,
-  `background:repeating-conic-gradient(${t.dark} 0 25%, ${t.light} 0 50%) 0 0/4px 4px`,
-  `background:radial-gradient(${t.light} 1px, ${t.dark} 1.4px) 0 0/5px 5px`,
-  `background:${t.dark}`,
-][Math.max(0, Math.min(4, lvl))];
+// paper: a light card instead of a dark one.
+const card = (sc, { story }, paper, art, text, foot) => `<div class="fill card ${paper ? 'paper' : ''}">${sc.type === 'cover' ? `<div class="top">${esc(story.person?.name)}, ${story.year}</div>` : ''}<div class="text">${text}</div><div class="art">${art}</div>${foot ? `<div class="foot">${esc(foot)}</div>` : ''}</div>`;
+const h = (text, size) => `<div class="h" style="font-size:${size}px">${text}</div>`;
+const mark = (text) => (text ? `<div><span class="mark">${esc(text)}</span></div>` : '');
 
-// Retro window: striped title bar, close box, hard drop shadow.
-const win = (title, inner, t, { x, y, w, right, bottom, pad = '18px 22px' }) => {
-  const pos = [x !== undefined && `left:${x}px`, y !== undefined && `top:${y}px`, right !== undefined && `right:${right}px`, bottom !== undefined && `bottom:${bottom}px`].filter(Boolean).join(';');
-  return `<div style="position:absolute;${pos};width:${w}px;background:${t.light};color:${t.dark};border:3px solid ${t.dark};box-shadow:8px 8px 0 ${t.shadow}">
-    <div style="position:relative;height:34px;border-bottom:3px solid ${t.dark};background:repeating-linear-gradient(0deg, ${t.dark} 0 2px, ${t.light} 2px 5px);display:flex;align-items:center;justify-content:center">
-      <span style="position:absolute;left:10px;top:6px;width:20px;height:20px;border:3px solid ${t.dark};background:${t.light}"></span>
-      <span style="background:${t.light};padding:0 14px;font-family:${UI};font-size:17px;line-height:34px">${title}</span></div>
-    <div style="padding:${pad}">${inner}</div></div>`;
-};
+const HORSE = ['dither.horse', { ink: 650, s: 0.82, x: 97 }, true]; // the whole animal, hooves included
+const PHOTOS = { network: ['dither.audience', { ink: 690 }], milestone: ['dither.audience', { ink: 690 }], reach: ['dither.audience', { ink: 690 }], conversation: ['dither.herakles', { ink: 446 }], topPost: ['dither.herakles-sliced', { ink: 80, x: -60, s: 1.1 }], outreach: HORSE };
+const PROJECTS = [['dither.kouros-profile', { ink: 52 }], ['dither.capital', { ink: 148, cut: 148 }, true], ['dither.celestial', { ink: 354 }]];
 
-const menubar = (t, story, right) => `<div style="position:absolute;left:0;top:0;width:${W}px;height:44px;background:${t.light};color:${t.dark};border-bottom:3px solid ${t.dark};display:flex;align-items:center;gap:30px;padding:0 24px;font-family:${UI};font-size:17px">
-  <span style="font-size:22px">✦</span><span>Wrapped</span><span>File</span><span>Year</span><span>Story</span><span style="margin-left:auto">${right ?? story.year}</span></div>`;
+// Dots fill everything under `top`, and shrink if the text turns out longer.
+const dots = (draw, data, top, t) => { const y = Math.ceil(top / 32) * 32; return once(['dots', draw.name, data, t.dark, t.light, y], () => dither(draw(data, y, 1), { ...t, top: y })); };
 
-const big = (text, o) => box(text, { family: PIXEL, lh: 0.8, nowrap: true, ...o });
-const serif = (html, o) => box(html, { family: SERIF, lh: 1.02, ls: '-.01em', ...o });
-const row = (a, b) => `<div style="display:flex;justify-content:space-between;gap:16px"><span>${a}</span><span>${b}</span></div>`;
-const counter = (sc) => `${sc.n}/${sc.count}`;
+function number(sc, ctx, { value, label, sub }, values) {
+  const { t } = ctx, n = Number(String(value).replace(/[+,]/g, '')), [id, at, light] = PHOTOS[sc.type] ?? [];
+  const size = fit(t, value, 560), top = 60 + size * 0.96 + 150 + 54 * Math.ceil(String(sub ?? '').length / 40);
+  const text = h(esc(value), size) + `<div class="label">${esc(label)}</div>${sub ? `<div class="sub">${esc(sub)}</div>` : ''}`;
+  if (values) return card(sc, ctx, true, dots(pillars, values, Math.max(top, 700), t), text);
+  if (!id && n > 0 && n <= 80) return card(sc, ctx, true, dots(balls, n, Math.max(top, 680), t), text);
+  const [pid, pat, plight] = id ? [id, at, light] : HORSE;
+  return card(sc, ctx, plight, photo(pid, t, sc.n, plight, pat), text);
+}
 
 export default {
   id: 'dither',
   name: 'Dither',
-  fonts: ['EB Garamond:ital,wght@0,500;1,500', 'VT323', 'Silkscreen'],
-  deck: ['cover', 'reach', 'posts', 'rhythm', 'topPost', 'network', 'builder', 'closing'],
+  fonts: ['EB Garamond:wght@800', 'Space Grotesk:wght@400;500;700'],
+  deck: ['cover', 'posts', 'rhythm', 'network', 'builder', 'closing'],
   tokens: {},
   variants: {
-    // Classic 1-bit screen: near-black and warm paper, one signal orange.
-    mac: { dark: '#0E0E0E', light: '#ECE9DF', shadow: '#0E0E0E', accent: '#FF4A1C' },
-    // Blueprint ink on paper.
-    cobalt: { dark: '#1630D8', light: '#F1EEE6', shadow: '#1630D8', accent: '#FFFFFF' },
+    // Blue ink on paper, bold book serif.
+    cobalt: { face: 'serif', dark: '#1630D8', light: '#F1EEE6', mark: '#F1EEE6', onMark: '#1630D8' },
+    // Deep blue, cool white and one acid highlight, bold grotesk.
+    acid: { face: 'grotesk', dark: '#1C2BA4', light: '#F4F6FF', mark: '#C3FF01', onMark: '#10154F' },
+    // Classic one-bit screen.
+    mac: { face: 'serif', dark: '#0E0E0E', light: '#ECE9DF', mark: '#FF4A1C', onMark: '#0E0E0E' },
     // Green phosphor terminal.
-    phosphor: { dark: '#050A05', light: '#8CFF6E', shadow: '#000000', accent: '#8CFF6E' },
+    phosphor: { face: 'grotesk', dark: '#050A05', light: '#8CFF6E', mark: '#8CFF6E', onMark: '#050A05' },
   },
-  css: (t) => `.slide { background: ${t.dark}; color: ${t.light}; font-family: ${UI}; } i { font-style: italic; }`,
+  css: (t) => { const f = FACES[t.face]; return `
+    .slide { background: ${t.dark}; font-family: ${f.family}; font-weight: ${f.weight}; color: ${t.light}; }
+    .paper { background: ${t.light}; color: ${t.dark}; }
+    .card { display: flex; flex-direction: column; } .text { flex: none; position: relative; z-index: 1; padding: 60px ${M}px 0; } .top { padding: 44px ${M}px 0; font-size: 32px; letter-spacing: -.01em; } .top + .text { padding-top: 24px; }
+    .art { flex: 1; min-height: 0; position: relative; overflow: hidden; } .photo { position: absolute; left: 0; } .art .bg { object-fit: scale-down; object-position: center bottom; }
+    .h { letter-spacing: ${f.ls}; line-height: ${f.lh}; text-wrap: balance; margin-left: -.03em; }
+    .label { font-size: 84px; letter-spacing: -.03em; line-height: 1; margin-top: .12em; } .sub { font-size: 46px; letter-spacing: -.015em; line-height: 1.14; margin-top: 18px; max-width: 900px; }
+    .what { font-size: 64px; letter-spacing: -.025em; line-height: 1.04; margin-top: 26px; }
+    .what.low { margin-top: ${t.face === 'serif' ? 66 : 44}px; }
+    .mark { display: inline-block; background: ${t.mark}; color: ${t.onMark}; font-size: ${t.face === 'serif' ? 38 : 34}px; letter-spacing: -.01em; line-height: 1.15; padding: 12px 18px 14px; margin-top: 26px; }
+    .paper .mark { background: ${t.mark === t.light ? t.dark : t.mark}; color: ${t.mark === t.light ? t.light : t.onMark}; }
+    .foot { position: absolute; left: 0; right: 0; bottom: 0; padding: 30px ${M}px 44px; background: ${t.dark}; box-shadow: 0 6px ${t.dark}; break-inside: avoid; font-size: 44px; letter-spacing: -.015em; line-height: 1.14; }`; },
 
   scenes: {
-    cover: (sc, { t, story }) => plate('dither.herakles', t, 's1') + menubar(t, story, counter(sc)) +
-      serif(`LinkedIn<br><i>Wrapped</i>`, { x: 56, y: 92, size: 150, color: t.light, lh: 0.9 }) +
-      big(String(sc.year), { right: 48, y: 110, size: 230, color: t.light }) +
-      win('README.TXT', `<div style="font-family:${SERIF};font-size:34px;line-height:1.1;margin-bottom:12px"><i>${esc(sc.title)}.</i></div>${row('owner', esc(story.person?.name))}${row('period', `jan–dec ${story.year}`)}`, t,
-        { right: 48, bottom: 64, w: 470, pad: '18px 22px;font-size:15px;line-height:1.7' }),
+    cover: (sc, ctx) => card(sc, ctx, false, photo('dither.herakles', ctx.t, sc.n, false, { ink: 446 }),
+      h(esc(sc.title), title(ctx.t, sc.title, 156, 3)), sc.kicker),
 
-    reach: (sc, { t, story }) => {
-      const max = Math.max(...sc.weekly), step = 960 / sc.weekly.length;
-      const bars = sc.weekly.map((v, i) => { const h = Math.max(6, Math.round(((v / max) * 150) / 6) * 6); return `<div style="position:absolute;bottom:0;left:${(i * step).toFixed(1)}px;width:${(step - 4).toFixed(1)}px;height:${h}px;${v === max ? `background:${t.accent}` : dpat(4, { ...t, dark: t.light })}"></div>`; }).join('');
-      return plate('dither.audience', t, 's2') + menubar(t, story, counter(sc)) +
-        big(num(sc.membersReached), { x: 50, y: 90, size: 250, color: t.light }) +
-        serif(`<i>people heard you this year.</i>`, { x: 60, y: 300, size: 60, color: t.light }) +
-        `<div style="position:absolute;left:60px;top:400px;width:960px;height:150px">${bars}</div>` +
-        box(`${num(sc.impressions)} impressions · 52 weeks · peak week ${sc.weekly.indexOf(max) + 1}`, { x: 60, y: 566, size: 15, color: t.light });
+    project: (sc, ctx) => {
+      const { t } = ctx, [id, at, paper] = PROJECTS[sc.art % 3];
+      return card(sc, ctx, paper, photo(id, t, sc.n, paper, at), h(esc(sc.name), fit(t, sc.name, 260)) + `<div class="what ${/[gjpqyQ]/.test(sc.name) ? 'low' : ''}">${esc(sc.what)}</div>` + mark(sc.proof));
     },
 
-    posts: (sc, { t, story }) => {
-      const cells = sc.weekly.map((v) => `<div style="width:38px;height:38px;border:2px solid ${t.dark};${dpat(v, t)}"></div>`).join('');
-      return plate('dither.kouros-void', t, 's3') + menubar(t, story, counter(sc)) +
-        big(sc.posts, { x: 40, y: 80, size: 520, color: t.light }) +
-        serif(`posts. <i>Up from ${sc.prev}.</i>`, { x: 60, y: 520, size: 64, color: t.light }) +
-        win('CALENDAR.APP', `<div style="display:grid;grid-template-columns:repeat(13,38px);gap:5px">${cells}</div>
-          <div style="font-size:14px;margin-top:14px">one square = one week · denser = more posts · streak ${sc.streak} wks</div>`, t, { x: 56, bottom: 70, w: 620 });
-    },
+    posts: (sc, ctx) => number(sc, ctx, sc.fallback, Array.from({ length: Math.ceil((sc.weekly?.length ?? 0) / 4) }, (_, i) => sc.weekly.slice(i * 4, i * 4 + 4).reduce((a, b) => a + b, 0))),
 
-    rhythm: (sc, { t, story }) => {
-      const m = sc.hourWeek, max = Math.max(...m.flat());
-      const grid = m.map((r, d) => `<div style="display:flex;gap:3px;align-items:center"><span style="width:44px;font-size:13px">${'MTWTFSS'[d]}</span>${r.map((v) => `<div style="width:22px;height:22px;${dpat(Math.round((v / max) ** 0.6 * 4), t)}"></div>`).join('')}</div>`).join('<div style="height:3px"></div>');
-      return plate('dither.celestial', t, 's4') + menubar(t, story, esc(sc.hour)) +
-        serif(`You wrote at <i>${esc(sc.hour)}</i>,<br>mostly on ${esc(sc.weekday)}s.`, { x: 60, y: 100, size: 84, color: t.light }) +
-        win('CLOCK.APP — 7 × 24', grid + `<div style="display:flex;justify-content:space-between;margin:10px 0 0 47px;font-size:13px"><span>00</span><span>06</span><span>12</span><span>18</span><span>23</span></div>`, t, { right: 48, y: 360, w: 680 });
-    },
+    rhythm: (sc, ctx) => number(sc, ctx, { value: `${sc.weekday}s`, label: `around ${sc.hour}`, sub: sc.fallback.sub }, Array.from({ length: 24 }, (_, hr) => sc.hourWeek.reduce((s, d) => s + (d[hr] ?? 0), 0))),
 
-    topPost: (sc, { t, story }) => plate('dither.herakles-sliced', t, 's5') + menubar(t, story, counter(sc)) +
-      big(num(sc.impressions), { x: 50, y: 80, size: 200, color: t.light, style: `background:${t.dark};padding:6px 14px 0` }) +
-      box('views on one post', { x: 50, y: 262, size: 17, color: t.dark, style: `background:${t.light};padding:4px 14px` }) +
-      win('TOP_POST.TXT', `<div style="font-family:${SERIF};font-size:54px;line-height:1.04"><i>“${esc(sc.hook)}”</i></div>
-        <div style="display:flex;gap:28px;margin-top:18px;font-size:16px"><span>♥ ${num(sc.reactions)}</span><span>✎ ${num(sc.comments)}</span><span>◉ ${num(sc.impressions)}</span></div>`, t, { x: 56, bottom: 64, w: 968 }),
+    topPost: (sc, ctx) => card(sc, ctx, false, photo(PHOTOS.topPost[0], ctx.t, sc.n, false, PHOTOS.topPost[1]), h(`“${esc(sc.hook)}”`, 96) + mark(sc.tally.join(', '))),
 
-    network: (sc, { t, story }) => plate('dither.capital', t, 's6') + menubar(t, story, counter(sc)) +
-      win('NETWORK.DB', `<div style="font-family:${PIXEL};font-size:150px;line-height:.8">+${sc.added}</div>
-        <div style="font-family:${SERIF};font-size:34px;margin:8px 0 14px"><i>new connections, ${num(sc.total)} in all.</i></div>
-        ${sc.sectors.map((s, i) => `<div style="display:flex;gap:12px;align-items:center;margin-top:8px;font-size:16px"><div style="width:${180 - i * 50}px;height:20px;${dpat(4 - i, t)};border:2px solid ${t.dark}"></div>${esc(s)}</div>`).join('')}
-        <div style="font-size:14px;margin-top:14px">${sc.endorsements} endorsed you for ${esc(sc.topSkill)}</div>`, t, { x: 56, bottom: 64, w: 520 }),
+    closing: (sc, ctx) => card(sc, ctx, false, photo('dither.polyhedron', ctx.t, sc.n, false, { ink: 264 }),
+      h(esc(sc.title), title(ctx.t, sc.title, 116, 3)) + `<div class="sub">${sc.chapters.map(esc).join('<br>')}</div>`, sc.cta),
 
-    builder: (sc, { t, story }) => {
-      const x = sc.extra, items = [[x.githubRepos, 'repositories', 20], [x.websitesShipped, 'websites shipped', 10], [x.aiConversations, 'AI conversations', 1000]].filter((r) => r[0]);
-      return plate('dither.workshop', t, 's7') + menubar(t, story, counter(sc)) +
-        win('BUILD.LOG', items.map(([n, label, cap]) => `<div style="margin-bottom:14px"><div style="display:flex;justify-content:space-between;font-size:16px"><span>${label}</span><span style="font-family:${PIXEL};font-size:40px;line-height:.8">${num(n)}</span></div>
-            <div style="height:22px;border:2px solid ${t.dark};margin-top:4px"><div style="height:100%;width:${Math.min(100, (n / cap) * 100)}%;${dpat(2, t)}"></div></div></div>`).join('') +
-          sc.career.map((e) => `<div style="font-size:14px;line-height:1.7">&gt; ${esc(e.when)} · ${esc(e.what)}</div>`).join(''), t, { x: 140, y: 380, w: 800 });
-    },
-
-    closing: (sc, { t, story }) => plate('dither.polyhedron', t, 's8') + menubar(t, story, counter(sc)) +
-      serif(`<span style="background:${t.dark};padding:0 14px;-webkit-box-decoration-break:clone;box-decoration-break:clone"><i>${esc(sc.title)}.</i></span>`, { x: 46, y: 96, w: 980, size: 96, color: t.light, lh: 1.08 }) +
-      win('CHAPTERS', sc.chapters.map((c, i) => `<div style="font-size:16px;line-height:2">${String(i + 1).padStart(2, '0')}&nbsp;&nbsp;${esc(c)}</div>`).join('') +
-        `<div style="font-size:12px;margin-top:10px;opacity:.75">made with linkedinwrapped · open source · imagery after CC0 works, The Met</div>`, t, { x: 56, bottom: 64, w: 560 }),
-
-    stat: (sc, { t, story }) => plate('dither.horse', t, `s${sc.n}`) + menubar(t, story, counter(sc)) +
-      win(String(sc.type).toUpperCase(), `<div style="font-family:${PIXEL};font-size:200px;line-height:.8">${esc(sc.fallback.value)}</div><div style="font-family:${SERIF};font-size:36px"><i>${esc(sc.fallback.label)}</i></div><div style="font-size:14px">${esc(sc.fallback.sub)}</div>`, t, { x: 56, y: 120, w: 620 }),
+    stat: (sc, ctx) => number(sc, ctx, sc.fallback),
   },
 };

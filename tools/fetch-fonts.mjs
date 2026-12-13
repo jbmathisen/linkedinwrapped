@@ -29,7 +29,7 @@ for (const spec of [...families].sort()) {
     const fam = block.match(/font-family: '([^']+)'/)[1];
     const style = block.match(/font-style: (\w+)/)[1];
     const weight = block.match(/font-weight: ([\d ]+)/)[1].trim().replace(' ', '-');
-    const src = block.match(/url\((https:[^)]+\.woff2)\)/)[1];
+    const src = block.match(/url\((https:\/\/fonts\.gstatic\.com\/[^)]+)\) format\('woff2'\)/)[1];
     let file = saved.get(src);
     if (!file) {
       file = `${slug(fam)}-${weight}-${style}-${subset}.woff2`;
@@ -38,7 +38,7 @@ for (const spec of [...families].sort()) {
       writeFileSync(resolve(out, file), Buffer.from(await bin.arrayBuffer()));
       saved.set(src, file);
     }
-    css += block.replace(/url\(https:[^)]+\.woff2\)/, `url(${file})`).trim() + '\n';
+    css += block.replace(/url\(https:[^)]+\)/, `url(${file})`).trim() + '\n';
     console.log(file);
   }
 }

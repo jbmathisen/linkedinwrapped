@@ -1,0 +1,39 @@
+{
+  "analysis": {
+    "topFacts": ["44× more posts than in 2025 (87, up from 2)", "3.2× more comments written than in 2025 (412, up from 130)", "Longest posting streak: 11 weeks in a row", "Your top post drew 25% of all your impressions", "Mar 2026: New role: Head of Product at Northwind Labs"],
+    "audience": "Product people who read a lot on LinkedIn and rarely post.",
+    "remember": "A year of showing unfinished work did more than years of waiting for something perfect."
+  },
+  "options": [
+    {
+      "archetype": "breakout", "title": "The year I finally started posting", "kicker": "In 2025 I posted twice. In 2026 I stopped waiting until I had something perfect to say.",
+      "chapters": ["87 posts, up from 2", "11 weeks in a row", "312 new people to learn from"],
+      "deck": ["cover", "posts", "rhythm", "topPost", "network", "closing"],
+      "lines": [{ "slide": "posts", "line": "Up from 2 the year before." }, { "slide": "rhythm", "line": "With coffee, before the first meeting." }, { "slide": "network", "line": "That is 2.5 times as many as the year before." }],
+      "hook": "Last year I posted twice. This year I posted 87 times.",
+      "caption": "Last year I posted twice. This year I posted 87 times.\n\nMost of it was unfinished thinking: a template that cut our planning meetings, a feature nobody asked for, a prototype from one evening.\n\nThe post that travelled furthest was about not taking meetings before 10am.\n\nWhat would you write about if it did not have to be perfect?",
+      "cta": "What would you post if it did not have to be perfect?", "documentTitle": "The year I finally started posting", "hashtags": ["YearInReview", "ProductManagement"],
+      "factsUsed": ["87 posts, up from 2", "11 weeks in a row"], "why": "The jump from 2 to 87 posts is the clearest change in the year."
+    },
+    {
+      "archetype": "conversationalist", "title": "The year the comments were the point", "kicker": "I wrote 412 comments in 2026. The best ideas came from the replies.",
+      "chapters": ["412 comments written", "40 endorsements given", "7 events"],
+      "deck": ["cover", "conversation", "generosity", "events", "network", "closing"],
+      "lines": [{ "slide": "conversation", "line": "Nearly five for every post I wrote." }, { "slide": "events", "line": "To meet the people behind the profiles." }],
+      "hook": "I wrote 412 comments this year, and 87 posts.",
+      "caption": "I wrote 412 comments this year, and 87 posts.\n\nThe posts got the attention. The comments got me the conversations: with support teams, founders and people in their first product job.\n\nThank you for answering.\n\nWho should I be talking to in the new year?",
+      "cta": "Who should I be talking to in the new year?", "documentTitle": "The year the comments were the point", "hashtags": ["Community", "ProductManagement"],
+      "factsUsed": ["412 comments"], "why": "Nearly five comments for every post says this person is here for the people."
+    },
+    {
+      "archetype": "milestone", "title": "New job, beginner again", "kicker": "In March I became Head of Product. Then I went back to studying.",
+      "chapters": ["A new role in March", "25 courses watched", "Certified in October"],
+      "deck": ["cover", "learning", "curiosity", "posts", "rhythm", "closing"],
+      "lines": [{ "slide": "learning", "line": "Up from 8 the year before." }, { "slide": "curiosity", "line": "Things I wanted to read twice." }, { "slide": "posts", "line": "I learn faster when I write it down." }],
+      "hook": "In March I got the biggest job title I have had. Then I started taking courses.",
+      "caption": "In March I got the biggest job title I have had. Then I started taking courses.\n\n25 of them, and a certification in AI product management in October.\n\nA new role is a good moment to be a beginner again.\n\nWhat are you learning next?",
+      "cta": "What are you learning next?", "documentTitle": "New job, beginner again", "hashtags": ["Learning", "ProductManagement"],
+      "factsUsed": ["25 courses watched"], "why": "A promotion followed by more studying is an unusual and likeable order."
+    }
+  ]
+}
