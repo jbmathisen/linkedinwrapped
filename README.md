@@ -1,31 +1,49 @@
+![Your year on LinkedIn, as a carousel. Made from your own data, with the AI you already use. Free and open source.](docs/hero.jpg)
+
 # LinkedIn Wrapped
 
-Turn **your own LinkedIn data export** into a Wrapped-style carousel: a 1080×1350 PDF you post as a LinkedIn document. The LLM **you** choose reads the numbers and pitches the story of your year.
-
-- **Your data stays on your machine.** A tiny local server reads the export. There is no scraping, no account and no cloud.
-- **Bring your own LLM:** Claude, OpenAI, a local model (Ollama, LM Studio), your coding agent, or copy-paste into any chat.
-- **No dependencies:** Node 20+ and Chrome or Edge. Nothing to `npm install`.
-
-![Four styles, six cards each](docs/screenshots/styles-overview.jpg)
+Turn your own LinkedIn data into a carousel you can post, with a caption to go with it. It's free, and you don't need to know how to code.
 
 ## Start
 
-Open your coding agent (Claude Code, Codex, Cursor, …) and say:
+Open the AI agent you already use, like Claude Code, Codex or Cursor, and paste this:
 
-> I want to make a LinkedIn Wrapped with github.com/jbmathisen/linkedinwrapped
+```text
+I want to make a LinkedIn Wrapped with github.com/jbmathisen/linkedinwrapped
+```
 
 The rest is a conversation:
 
-1. **It asks for your data and a look.** You say where your LinkedIn export is and pick one of four looks.
+1. **It asks for your data and a look.** LinkedIn emails you a copy of your data when you [ask for it](#get-your-data), usually within a day. You can try it with sample data while you wait.
 2. **It offers to add what LinkedIn doesn't know.** It can count your GitHub year, or sum up what it remembers about you. You approve the summary before it's used.
 3. **It pitches three stories** your numbers support. You pick one, or change it.
 4. **You get the PDF and the caption**, ready to post.
 
-![The four main looks](docs/screenshots/style-picker.jpg)
+It runs on your own computer and needs [Node 20 or newer](https://nodejs.org) and Chrome or Edge. There is nothing else to install and no account to create.
 
-The agent follows [AGENTS.md](AGENTS.md). It hands your export to a small local program instead of opening the files itself. Want to change the project instead? Say "I want to build my own version of it".
+## Pick a look
 
-### Prefer to click?
+![The four looks: Dither, Data poetry, Swiss spray and Horizon](docs/screenshots/style-picker.jpg)
+
+Each look covers the whole carousel, from the cover to the closing card. If none of them feels like you, ask your agent to design a new one.
+
+<details>
+<summary><b>See all four looks, six cards each</b></summary>
+
+![Four looks, six cards each](docs/screenshots/styles-overview.jpg)
+
+</details>
+
+## What happens to your data
+
+- **Your export stays on your computer.** A small local program reads it. There is no scraping and no cloud.
+- **The AI you choose gets a short brief:** your numbers, your first name, your career events, your endorsed skills, the companies of your new connections (as counts) and the first line of your own posts.
+- **Never in the brief:** your messages, the names of your connections, email addresses and phone numbers.
+- **The numbers come from your data, not from the AI.** It writes the words, and any number it gets wrong is flagged.
+
+With a local model, nothing leaves your computer at all. [The details are further down.](#your-data-and-the-llm)
+
+## Prefer to click?
 
 There is a web page with the same steps:
 
@@ -96,7 +114,31 @@ With a local model (Ollama, LM Studio) nothing leaves your computer at all. Larg
 
 Every story is about one year (the latest in your export, or the one you pick), with only the year before as a baseline. The parser counts that year's posts, comments, reactions, reposts, invitations, endorsements, recommendations, events, courses, saves and follows, then ranks the most surprising facts so the LLM quotes rather than calculates. The LLM only sees the shapes your numbers support:
 
-**The Breakout**: one post changed the year · **Building in Public**: shipping and sharing became one act · **Quiet Compounding**: just showing up, week after week · **The Pivot**: a new role split the year in two · **The Comeback**: from silence to a rhythm · **Network Effect**: the year was about people · **The Teacher**: you gave more than you posted · **Signal over Noise**: few posts, big reach · **The Listener**: an honest year in the audience · **Chapter Two**: this year set something up · **The Multiplier**: everything grew at once · **The Conversationalist**: the real work happened in the comments · **The Cheerleader**: a year of celebrating others · **The Door Opener**: you sent the first message · **Vouched For**: others put their name behind you · **The Student**: a year of learning · **The Curator**: you collected the best of the feed · **In the Room**: the year happened offline too · **Milestone Year**: a round number crossed · **The Honest Year**: not the loudest year, and that's the story
+<details>
+<summary><b>All twenty story shapes</b></summary>
+
+- **The Breakout**: one post changed the year
+- **Building in Public**: shipping and sharing became one act
+- **Quiet Compounding**: just showing up, week after week
+- **The Pivot**: a new role split the year in two
+- **The Comeback**: from silence to a rhythm
+- **Network Effect**: the year was about people
+- **The Teacher**: you gave more than you posted
+- **Signal over Noise**: few posts, big reach
+- **The Listener**: an honest year in the audience
+- **Chapter Two**: this year set something up
+- **The Multiplier**: everything grew at once
+- **The Conversationalist**: the real work happened in the comments
+- **The Cheerleader**: a year of celebrating others
+- **The Door Opener**: you sent the first message
+- **Vouched For**: others put their name behind you
+- **The Student**: a year of learning
+- **The Curator**: you collected the best of the feed
+- **In the Room**: the year happened offline too
+- **Milestone Year**: a round number crossed
+- **The Honest Year**: not the loudest year, and that's the story
+
+</details>
 
 Goals: celebrate, thank people, open doors, grow an audience, reflect honestly, announce what's next. Tones: proud, humble, playful, deadpan, candid. Shapes live in [`src/story/archetypes.mjs`](src/story/archetypes.mjs); the thinking behind them is in [`docs/story-engine.md`](docs/story-engine.md). Add your own.
 
@@ -105,8 +147,8 @@ Goals: celebrate, thank people, open doors, grow an audience, reflect honestly, 
 | Style | Palettes | What it looks like |
 |---|---|---|
 | Dither | cobalt, acid, mac, phosphor | big bold type over one-bit sculpture, or your numbers drawn in the same dots |
-| Data poetry | – | bold serif on paper; every mark is something counted |
-| Swiss spray | – | heavy grotesk, sprayed colour that bleeds from card to card |
+| Data poetry | one | bold serif on paper; every mark is something counted |
+| Swiss spray | one | heavy grotesk, sprayed colour that bleeds from card to card |
 | Horizon | clay, tide, moss, iris | your year of posts as one glowing edge through every card |
 
 Backup library: Body heat (ultra, noctiluca, negative), Riso color block, Spray (ember, lagoon, ultraviolet, citrus). Every style in `src/themes/` can be used; `MAIN` in `src/core/deck.mjs` sets which come first.
@@ -124,7 +166,7 @@ Slides: `cover, reach, posts, rhythm, topPost, network, builder, closing`. Set `
 
 ## Make it yours
 
-The code is small on purpose.
+Tell your agent "I want to build my own version of it", or start here. The code is small on purpose, has no dependencies, and [AGENTS.md](AGENTS.md) tells a coding agent where everything lives.
 
 ```
 server.mjs                local app server
@@ -147,7 +189,7 @@ Pull requests are welcome. Please test with `examples/sample-export`, never with
 
 ## Credits and license
 
-- Code: [MIT](LICENSE).
+- Code: [MIT](LICENSE). Artwork and fonts: see [LICENSE-ARTWORK.md](LICENSE-ARTWORK.md).
 - Artwork in `assets/` (except `assets/fonts/`) and `docs/`: free to use, remix and redistribute ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)). The backgrounds were generated with AI image models; `assets/manifest.json` lists each prompt.
 - The dither style reinterprets public-domain (CC0) works from [The Metropolitan Museum of Art Open Access](https://www.metmuseum.org/about-the-met/policies-and-documents/open-access): a marble head of Herakles, a marble kouros, Dürer's *Melencolia I*, Blaeu's celestial globe, Stubbs's *Anatomy of the Horse*, and a Corinthian capital engraving. Object IDs are in the manifest.
 - Fonts: Libre Franklin (the app) and the carousel fonts in `assets/fonts/` are under the [SIL Open Font License](assets/fonts/OFL.md). Everything runs offline; nothing is loaded from the internet.
